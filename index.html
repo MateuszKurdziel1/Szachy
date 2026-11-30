@@ -191,9 +191,9 @@
 
       <!-- Nawigacja Desktop -->
       <nav class="hidden md:flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
-        <button onclick="app.setView('dashboard')" id="nav-dashboard" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Repertuar</button>
+        <button onclick="app.setView('dashboard')" id="nav-dashboard" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Debiuty</button>
         <button onclick="app.setView('trainer')" id="nav-trainer" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Trening</button>
-        <button onclick="app.setView('editor')" id="nav-editor" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Edycja repertuaru</button>
+        <button onclick="app.setView('editor')" id="nav-editor" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Edycja debiutów</button>
         <button onclick="app.setView('import')" id="nav-import" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Import PGN</button>
         <button onclick="app.setView('settings')" id="nav-settings" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Supabase Sync</button>
       </nav>
@@ -227,7 +227,7 @@
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 grid grid-cols-5 py-1 px-0.5">
     <button onclick="app.setView('dashboard')" id="mnav-dashboard" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-medium text-slate-400">
       <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
-      <span>Repertuar</span>
+      <span>Debiutya</span>
     </button>
     <button onclick="app.setView('trainer')" id="mnav-trainer" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-medium text-slate-400">
       <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -873,7 +873,7 @@
           const { error } = await this.supabase.from('repertoires').delete().eq('id', chapterId);
           if (error) throw error;
         } catch (err) {
-          console.error('Błąd usuwania rozdziału z Supabase:', err);
+          console.error('Błąd usuwania debiutu z Supabase:', err);
         }
       }
     }
@@ -1201,7 +1201,7 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-lg font-bold text-white">Twoje Repertuary (${this.chapters.length})</h3>
+              <h3 class="text-lg font-bold text-white">Twoje Debiuty (${this.chapters.length})</h3>
               <div class="flex items-center gap-2">
                 <button onclick="app.setView('editor')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs sm:text-sm font-semibold border border-slate-700 transition">
                   Edytuj linie i komentarze
@@ -1259,7 +1259,7 @@
                   <span class="w-4 h-4 rounded-full border border-slate-600 flex-shrink-0 ${ch.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'}"></span>
                   <h4 class="font-bold text-white text-base leading-snug">${this.escapeHtml(ch.title)}</h4>
                 </div>
-                <button onclick="app.confirmDeleteChapter('${ch.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition" title="Usuń rozdział">
+                <button onclick="app.confirmDeleteChapter('${ch.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition" title="Usuń debiut">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                 </button>
               </div>
@@ -1317,7 +1317,7 @@
                   Edytuj w edytorze
                 </button>
                 <button onclick="app.startChapterTraining('${ch.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-                  Trenuj rozdział
+                  Trenuj debiut
                 </button>
               </div>
             </div>
@@ -2207,7 +2207,7 @@
       async addNewLineToChapter() {
         const ch = this.getActiveEditorChapter();
         if (!ch) {
-          this.showToast('Najpierw zaimportuj lub utwórz rozdział repertuaru.', 'error');
+          this.showToast('Najpierw zaimportuj lub utwórz rozdział debiutu.', 'error');
           return;
         }
 
@@ -2323,8 +2323,8 @@
         if (this.chapters.length === 0) {
           return `
             <div class="max-w-xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center my-6">
-              <h2 class="text-xl font-bold text-white">Brak rozdziałów do edycji</h2>
-              <p class="text-sm text-slate-400 mt-2 mb-5">Zaimportuj plik PGN z Lichess Studies lub załaduj przykładowy repertuar, aby edytować linie.</p>
+              <h2 class="text-xl font-bold text-white">Brak debiutów do edycji</h2>
+              <p class="text-sm text-slate-400 mt-2 mb-5">Zaimportuj plik PGN z Lichess Studies lub załaduj przykładowy debiut, aby edytować linie.</p>
               <button onclick="app.setView('import')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
                 Przejdź do Importu PGN
               </button>
@@ -2344,7 +2344,7 @@
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 class="text-xl font-bold text-white">Edycja Repertuaru</h2>
+                  <h2 class="text-xl font-bold text-white">Edycja debiutu</h2>
                   <p class="text-xs text-slate-400">Edytuj ruchy, dopisuj komentarze, rysuj strzałki na planszy, dodawaj nowe linie lub usuwaj całe warianty.</p>
                 </div>
                 <div class="flex items-center gap-2">
@@ -2360,7 +2360,7 @@
 
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-400 mb-1">Repertuar</label>
+                  <label class="block text-xs font-semibold text-slate-400 mb-1">Debiut</label>
                   <select onchange="app.onEditorChapterChange(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
                     ${this.chapters.map(c => `<option value="${c.id}" ${c.id === ch?.id ? 'selected' : ''}>${this.escapeHtml(c.title)} (${c.color === 'white' ? 'Białe' : 'Czarne'})</option>`).join('')}
                   </select>
@@ -2489,14 +2489,14 @@
             <!-- Dodawanie nowej linii do bieżącego rozdziału -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
               <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-400">
-                Dodaj nową linię do rozdziału "${this.escapeHtml(ch?.title || '')}"
+                Dodaj nową linię do debiutu "${this.escapeHtml(ch?.title || '')}"
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input id="new-line-name" type="text" placeholder="Nazwa wariantu (opcjonalnie)" class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
                 <input id="new-line-moves" type="text" placeholder="Ruchy SAN, np. 1. e4 e5 2. Nf3 Nc6 3. Bb5" class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white" />
               </div>
               <button onclick="app.addNewLineToChapter()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition">
-                + Dodaj linię do rozdziału
+                + Dodaj linię do debiutu
               </button>
             </div>
           </div>
@@ -2602,7 +2602,7 @@
         return `
           <div class="max-w-3xl mx-auto space-y-5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-              <h2 class="text-xl font-bold text-white">Importuj repertuar PGN z Lichess Studies</h2>
+              <h2 class="text-xl font-bold text-white">Importuj debiut PGN z Lichess Studies</h2>
               <p class="text-sm text-slate-400 mt-1">
                 Wklej eksport PGN z Lichess Study. Parser rozbije rozdziały i zagnieżdżone warianty w nawiasach <code class="text-emerald-400">( ... )</code> na osobne linie wraz z komentarzami <code class="text-emerald-400">{ ... }</code>.
               </p>
@@ -2716,7 +2716,7 @@
         this.ensureEditorSelection();
         await this.syncManager.pushToCloud(this.chapters);
         this.render();
-        this.showToast('Dodano przykładowy repertuar!', 'success');
+        this.showToast('Dodano przykładowy debiut!', 'success');
       }
 
       /**
@@ -2839,7 +2839,7 @@ create policy "Users manage own lines" on public.lines
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 class="text-sm font-bold text-white">Lokalna kopia zapasowa (JSON)</h4>
-                <p class="text-xs text-slate-400">Eksportuj lub przywróć cały repertuar wraz z komentarzami, strzałkami i powtórkami.</p>
+                <p class="text-xs text-slate-400">Eksportuj lub przywróć cały debiut wraz z komentarzami, strzałkami i powtórkami.</p>
               </div>
               <div class="flex gap-2">
                 <button onclick="app.exportBackupJson()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">
@@ -2958,8 +2958,8 @@ create policy "Users manage own lines" on public.lines
         if (!ch) return;
 
         this.showModal(
-          'Usunąć rozdział?',
-          `Czy na pewno chcesz usunąć rozdział <strong>${this.escapeHtml(ch.title)}</strong> (${ch.lines.length} linii)?`,
+          'Usunąć debiut?',
+          `Czy na pewno chcesz usunąć debiut <strong>${this.escapeHtml(ch.title)}</strong> (${ch.lines.length} linii)?`,
           [
             { label: 'Anuluj', class: 'bg-slate-800 hover:bg-slate-700 text-slate-300', onClick: () => this.closeModal() },
             {
@@ -2972,7 +2972,7 @@ create policy "Users manage own lines" on public.lines
                 this.ensureEditorSelection();
                 this.closeModal();
                 this.render();
-                this.showToast('Usunięto rozdział.', 'info');
+                this.showToast('Usunięto debiut.', 'info');
               }
             }
           ]
