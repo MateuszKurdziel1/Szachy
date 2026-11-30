@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Repertoire Trainer — MoveTrainer & Supabase Sync</title>
-  
+  <title>Repertoire Trainer — MoveTrainer, Edytor &amp; Supabase Sync</title>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -17,14 +17,6 @@
               850: '#161e2e',
               900: '#0f172a',
               950: '#090d16',
-            },
-            board: {
-              light: '#e2e8f0',
-              dark: '#64748b',
-              highlight: 'rgba(16, 185, 129, 0.45)',
-              lastMove: 'rgba(245, 158, 11, 0.35)',
-              error: 'rgba(239, 68, 68, 0.55)',
-              hint: 'rgba(59, 130, 246, 0.55)'
             }
           },
           fontFamily: {
@@ -33,17 +25,17 @@
           }
         }
       }
-    }
+    };
   </script>
 
   <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 
   <!-- Chess.js (0.10.3 - stabilna przeglądarkowa wersja UMD) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-  
+
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -56,7 +48,6 @@
       overscroll-behavior-y: contain;
     }
 
-    /* Niestandardowe paski przewijania */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -72,20 +63,42 @@
       background: #475569;
     }
 
-    /* Szachownica responsywna */
-    .chess-board-container {
+    /* Responsywna szachownica */
+    .chess-board-wrapper {
+      position: relative;
       aspect-ratio: 1 / 1;
       width: 100%;
-      max-width: min(86vw, 540px);
+      max-width: min(88vw, 540px);
       margin: 0 auto;
       user-select: none;
-      touch-action: manipulation;
+      touch-action: none;
     }
 
     @media (min-width: 1024px) {
-      .chess-board-container {
+      .chess-board-wrapper {
         max-width: min(72vh, 580px);
       }
+    }
+
+    .chess-board-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      border: 2px solid #334155;
+      box-shadow: 0 22px 45px -12px rgba(0, 0, 0, 0.7);
+    }
+
+    .arrows-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 15;
     }
 
     .square {
@@ -110,14 +123,14 @@
       height: 84%;
       pointer-events: none;
       filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-      transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 5;
     }
 
     .square.selected .piece-svg {
       transform: scale(1.1) translateY(-2px);
     }
 
-    /* Animacja błędu */
     @keyframes shakeBoard {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-6px); }
@@ -130,27 +143,27 @@
       animation: shakeBoard 0.35s ease-in-out;
     }
 
-    /* Kropki legalnych ruchów */
     .legal-dot {
       width: 28%;
       height: 28%;
       border-radius: 50%;
       background-color: rgba(15, 23, 42, 0.28);
       pointer-events: none;
+      z-index: 8;
     }
 
     .legal-capture {
       position: absolute;
       inset: 6%;
       border-radius: 50%;
-      border: 4px solid rgba(15, 23, 42, 0.28);
+      border: 4px solid rgba(15, 23, 42, 0.32);
       pointer-events: none;
+      z-index: 8;
     }
 
-    /* Subtelny puls podpowiedzi */
     @keyframes pulseHint {
       0%, 100% { box-shadow: inset 0 0 0 4px rgba(59, 130, 246, 0.9); }
-      50% { box-shadow: inset 0 0 0 8px rgba(59, 130, 246, 0.4); }
+      50% { box-shadow: inset 0 0 0 8px rgba(59, 130, 246, 0.45); }
     }
 
     .square-hint {
@@ -167,12 +180,12 @@
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="app.setView('dashboard')">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50">
           <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M19 22H5v-2h14v2M17.16 8.26A8.94 8.94 0 0 0 13 6.22V4h2V2h-6v2h2v2.22c-1.57.27-3.04.98-4.16 2.04L5 10.12l1.41 1.41 1.84-1.84C9.24 8.7 10.58 8 12 8s2.76.7 3.75 1.69l1.84 1.84L19 10.12l-1.84-1.86M12 10c-2.21 0-4 1.79-4 4 0 1.48.81 2.75 2 3.45V19h4v-1.55c1.19-.7 2-1.97 2-3.45 0-2.21-1.79-4-4-4Z"/>
+            <path d="M19 22H5v-2h14v2M17.16 8.26A8.94 8.94 0 0 0 13 6.22V4h2V2h-6v2h2v2.22c-1.57.27-3.04.98-4.16 2.04L5 10.12l1.41 1.41 1.84-1.84C9.24 8.7 10.58 8 12 8s2.76.7 3.75 1.69l1.84 1.84L19 10.12l-1.84-1.86M12 10c-2.21 0-4 1.79-4 4 0 1.48.81 2.75 2 3.45V19h4v-1.55c1.19-.7 2-1.97 2-3.45 0-2.21-1.79-4-4-4Z" />
           </svg>
         </div>
         <div>
           <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none text-white">Repertoire<span class="text-emerald-400">Trainer</span></h1>
-          <p class="text-[11px] text-slate-400 hidden sm:block">MoveTrainer &amp; Spaced Repetition</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block">MoveTrainer, Edytor &amp; Spaced Repetition</p>
         </div>
       </div>
 
@@ -180,31 +193,30 @@
       <nav class="hidden md:flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
         <button onclick="app.setView('dashboard')" id="nav-dashboard" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Repertuar</button>
         <button onclick="app.setView('trainer')" id="nav-trainer" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Trening</button>
+        <button onclick="app.setView('editor')" id="nav-editor" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Edycja repertuaru</button>
         <button onclick="app.setView('import')" id="nav-import" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Import PGN</button>
         <button onclick="app.setView('settings')" id="nav-settings" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Supabase Sync</button>
       </nav>
 
       <!-- Status synchronizacji -->
       <div class="flex items-center gap-2">
-        <button onclick="app.syncNow()" id="sync-status-btn" title="Kliknij, aby wymusić synchronizację" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 transition">
-          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="sync-text" class="max-w-[130px] sm:max-w-none truncate">Tryb lokalny</span>
+        <button onclick="app.syncNow()" id="sync-status-btn" title="Kliknij, aby zsynchronizować z Supabase" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 transition">
+          <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span id="sync-text" class="max-w-[130px] sm:max-w-none truncate">Inicjalizacja...</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- GŁÓWNY OBSZAR TREŚCI -->
-  <main id="main-content" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8">
-    <!-- Zawartość renderowana dynamicznie przez JS -->
-  </main>
+  <main id="main-content" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8"></main>
 
-  <!-- POWIADOMIENIA TOAST (Zamiast alert/confirm) -->
+  <!-- POWIADOMIENIA TOAST -->
   <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <!-- MODAL POTWIERDZENIA / SZCZEGÓŁÓW -->
+  <!-- MODAL POTWIERDZENIA -->
   <div id="modal-backdrop" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div id="modal-box" class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl transform transition-all">
+    <div id="modal-box" class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl">
       <h3 id="modal-title" class="text-lg font-bold text-white mb-2">Tytuł</h3>
       <div id="modal-body" class="text-sm text-slate-300 mb-5 max-h-[60vh] overflow-y-auto"></div>
       <div id="modal-actions" class="flex justify-end gap-2.5"></div>
@@ -212,21 +224,25 @@
   </div>
 
   <!-- DOLNA NAWIGACJA MOBILE -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 grid grid-cols-4 py-1.5 px-1">
-    <button onclick="app.setView('dashboard')" id="mnav-dashboard" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-xs font-medium text-slate-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 grid grid-cols-5 py-1 px-0.5">
+    <button onclick="app.setView('dashboard')" id="mnav-dashboard" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-medium text-slate-400">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
       <span>Repertuar</span>
     </button>
-    <button onclick="app.setView('trainer')" id="mnav-trainer" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-xs font-medium text-slate-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <button onclick="app.setView('trainer')" id="mnav-trainer" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-medium text-slate-400">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
       <span>Trening</span>
     </button>
-    <button onclick="app.setView('import')" id="mnav-import" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-xs font-medium text-slate-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+    <button onclick="app.setView('editor')" id="mnav-editor" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-medium text-slate-400">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+      <span>Edycja</span>
+    </button>
+    <button onclick="app.setView('import')" id="mnav-import" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-medium text-slate-400">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
       <span>Import</span>
     </button>
-    <button onclick="app.setView('settings')" id="mnav-settings" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-xs font-medium text-slate-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+    <button onclick="app.setView('settings')" id="mnav-settings" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-medium text-slate-400">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
       <span>Chmura</span>
     </button>
   </nav>
@@ -234,7 +250,7 @@
   <script>
     /**
      * ============================================================================
-     * 1. GRAFIKI FIGUR SZACHOWYCH (Wektory SVG w stylu Cburnett / Lichess)
+     * 1. GRAFIKI FIGUR SZACHOWYCH (Wektory SVG)
      * ============================================================================
      */
     const PIECE_SVGS = {
@@ -249,12 +265,19 @@
       bB: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#1e293b" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#fff" stroke-linejoin="miter"/></g></svg>`,
       bR: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#1e293b" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/></g></svg>`,
       bQ: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#1e293b" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g></svg>`,
-      bK: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#1e293b" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#1e293b"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9" stroke="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></svg>`
+      bK: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#1e293b" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#1e293b"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9" stroke="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></svg>`
+    };
+
+    const ARROW_PALETTE = {
+      emerald: { stroke: '#10b981', label: 'Zielona (główny plan)' },
+      amber: { stroke: '#f59e0b', label: 'Żółta (wariant / uwaga)' },
+      sky: { stroke: '#38bdf8', label: 'Niebieska (kontrola / rozwój)' },
+      rose: { stroke: '#f43f5e', label: 'Czerwona (groźba / słabość)' }
     };
 
     /**
      * ============================================================================
-     * 2. PRZYKŁADOWE REPERTUARY PGN (W stylu Lichess Studies z wariantami i opisami)
+     * 2. PRZYKŁADOWE REPERTUARY PGN (Partia Włoska + Obrona Sycylijska)
      * ============================================================================
      */
     const SAMPLE_PGNS = {
@@ -289,25 +312,20 @@
 
     /**
      * ============================================================================
-     * 3. ZAAWANSOWANY PARSER PGN (Lichess Studies: rozdziały + nawiasy + komentarze)
+     * 3. PARSER PGN (Lichess Studies: rozdziały, nawiasy wariantów, komentarze)
      * ============================================================================
      */
     class PgnRepertoireParser {
-      /**
-       * Parsuje surowy tekst PGN (może zawierać wiele rozdziałów [Event "..."]).
-       * Zwraca tablicę rozdziałów, gdzie każdy rozdział zawiera listę wyekstrahowanych linii.
-       */
       static parseMultiChapterPgn(rawPgn, forcedColor = 'auto') {
         const normalized = rawPgn.replace(/\r\n/g, '\n').trim();
         if (!normalized) return [];
 
-        // Dzielimy PGN na sekcje zaczynające się od nagłówków [...]
         const rawGames = [];
         const lines = normalized.split('\n');
         let currentBlock = [];
         let inMoves = false;
 
-        for (let line of lines) {
+        for (const line of lines) {
           const trimmed = line.trim();
           if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
             if (inMoves && currentBlock.length > 0) {
@@ -330,14 +348,11 @@
         rawGames.forEach((gameText, idx) => {
           const headers = this.extractHeaders(gameText);
           const moveSection = this.stripHeaders(gameText);
-          
-          // Ustalenie nazwy rozdziału
           const chapterTitle = headers.ChapterName || headers.Event || headers.Opening || `Rozdział ${idx + 1}`;
-          
-          // Ustalenie koloru gracza
+
           let color = forcedColor;
           if (color === 'auto') {
-            if (headers.Orientation && (headers.Orientation.toLowerCase() === 'black' || headers.Orientation.toLowerCase() === 'white')) {
+            if (headers.Orientation && ['black', 'white'].includes(headers.Orientation.toLowerCase())) {
               color = headers.Orientation.toLowerCase();
             } else if (headers.Black && !headers.White) {
               color = 'black';
@@ -354,18 +369,17 @@
             chapters.push({
               id: this.generateId(),
               title: chapterTitle,
-              color: color,
-              startFen: startFen,
+              color,
+              startFen,
               createdAt: Date.now(),
               lines: extractedLines.map((lineMoves, lIdx) => ({
                 id: this.generateId(),
                 name: this.buildLineName(lineMoves, lIdx + 1),
-                moves: lineMoves, // [{ san, from, to, fen, comment, moveNumber, color }]
-                // Dane Spaced Repetition (SM-2 / Chessable)
+                moves: lineMoves,
                 repetitions: 0,
                 intervalHours: 0,
                 easeFactor: 2.5,
-                nextReview: 0, // 0 oznacza nową linię (nieuczoną jeszcze)
+                nextReview: 0,
                 lastReviewed: null,
                 mistakesCount: 0
               }))
@@ -390,9 +404,6 @@
         return pgn.replace(/\[[^\]]*\]/g, ' ').trim();
       }
 
-      /**
-       * Tokenizuje tekst ruchów na: ruchy SAN, komentarze { ... }, nawiasy ( i ), nag ($1)
-       */
       static tokenizeMoves(moveText) {
         const tokens = [];
         let i = 0;
@@ -400,88 +411,54 @@
 
         while (i < len) {
           const ch = moveText[i];
-
-          // Białe znaki
           if (/\s/.test(ch)) {
             i++;
             continue;
           }
-
-          // Komentarz klamrowy { ... }
           if (ch === '{') {
             let end = moveText.indexOf('}', i + 1);
             if (end === -1) end = len;
             const comment = moveText.slice(i + 1, end).replace(/\s+/g, ' ').trim();
-            if (comment) {
-              tokens.push({ type: 'comment', value: comment });
-            }
+            if (comment) tokens.push({ type: 'comment', value: comment });
             i = end + 1;
             continue;
           }
-
-          // Komentarz liniowy ; ...
           if (ch === ';') {
             let end = moveText.indexOf('\n', i + 1);
             if (end === -1) end = len;
             const comment = moveText.slice(i + 1, end).trim();
-            if (comment) {
-              tokens.push({ type: 'comment', value: comment });
-            }
+            if (comment) tokens.push({ type: 'comment', value: comment });
             i = end + 1;
             continue;
           }
-
-          // Nawias otwierający wariant
           if (ch === '(') {
             tokens.push({ type: 'open_var' });
             i++;
             continue;
           }
-
-          // Nawias zamykający wariant
           if (ch === ')') {
             tokens.push({ type: 'close_var' });
             i++;
             continue;
           }
 
-          // Zbieramy pojedynczy wyraz/token
           let start = i;
-          while (i < len && !/[\s{}();]/.test(moveText[i])) {
-            i++;
-          }
+          while (i < len && !/[\s{}();]/.test(moveText[i])) i++;
           const word = moveText.slice(start, i);
 
-          // Pomijamy wyniki partii
-          if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(word)) {
-            continue;
-          }
+          if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(word) || word.startsWith('$')) continue;
 
-          // Pomijamy symbole NAG ($1, $2 itd.)
-          if (word.startsWith('$')) {
-            continue;
-          }
-
-          // Numer ruchu np. "1." lub "1..." lub "12.e4"
           const moveNumMatch = word.match(/^(\d+\.+)(.*)$/);
           if (moveNumMatch) {
-            const rest = moveNumMatch[2];
-            if (rest) {
-              tokens.push({ type: 'move', value: rest });
-            }
+            if (moveNumMatch[2]) tokens.push({ type: 'move', value: moveNumMatch[2] });
             continue;
           }
 
-          // Czysty ruch SAN (oczyszczony z symboli oceny ! ? + # zostawiamy dla chess.js)
           tokens.push({ type: 'move', value: word });
         }
-
         return tokens;
       }
 
-      /**
-       * Przechodzi drzewo tokenów rekurencyjnie i spłaszcza wszystkie ścieżki od startu do liści.
-       */
       static extractAllLinesFromTokens(tokens, startFen) {
         const allLines = [];
 
@@ -493,7 +470,6 @@
             const token = tokens[i];
 
             if (token.type === 'close_var') {
-              // Koniec podwariantu - jeśli nie rozgałęziliśmy się głębiej, zapisujemy linię
               if (!branchedAtCurrentNode && historySoFar.length > 0) {
                 allLines.push([...historySoFar]);
               }
@@ -501,7 +477,6 @@
             }
 
             if (token.type === 'comment') {
-              // Przypisujemy komentarz do ostatnio wykonanego ruchu
               if (historySoFar.length > 0) {
                 const lastMove = historySoFar[historySoFar.length - 1];
                 lastMove.comment = lastMove.comment
@@ -513,7 +488,7 @@
             }
 
             if (token.type === 'open_var') {
-              // Wariant alternatywny dotyczy OSTATNIEGO wykonanego ruchu (czyli cofamy 1 półruch)
+              branchedAtCurrentNode = true;
               if (historySoFar.length > 0) {
                 const parentHistory = historySoFar.slice(0, -1);
                 const parentFen = parentHistory.length > 0
@@ -523,7 +498,6 @@
                 const closeIdx = walk(i + 1, branchChess, parentHistory);
                 i = closeIdx + 1;
               } else {
-                // Wariant na samym początku partii
                 const branchChess = new Chess(startFen);
                 const closeIdx = walk(i + 1, branchChess, []);
                 i = closeIdx + 1;
@@ -532,10 +506,8 @@
             }
 
             if (token.type === 'move') {
-              // Oczyszczamy ruch z symboli typu !, ?, !?, ?! na potrzeby chess.js
               const cleanSan = token.value.replace(/[!?]+$/g, '');
               const moveObj = chessInstance.move(cleanSan, { sloppy: true });
-
               if (moveObj) {
                 const moveNumber = Math.floor(historySoFar.length / 2) + 1;
                 historySoFar.push({
@@ -544,8 +516,9 @@
                   to: moveObj.to,
                   color: moveObj.color === 'w' ? 'white' : 'black',
                   fen: chessInstance.fen(),
-                  moveNumber: moveNumber,
-                  comment: ''
+                  moveNumber,
+                  comment: '',
+                  arrows: []
                 });
               }
               i++;
@@ -555,7 +528,6 @@
             i++;
           }
 
-          // Dotarliśmy do końca głównego nurtu
           if (historySoFar.length > 0) {
             allLines.push([...historySoFar]);
           }
@@ -565,10 +537,8 @@
         const rootChess = new Chess(startFen);
         walk(0, rootChess, []);
 
-        // Usuwamy duplikaty identycznych sekwencji ruchów
         const uniqueLines = [];
         const seenSignatures = new Set();
-
         for (const line of allLines) {
           const sig = line.map(m => m.san).join(' ');
           if (!seenSignatures.has(sig)) {
@@ -576,14 +546,12 @@
             uniqueLines.push(line);
           }
         }
-
         return uniqueLines;
       }
 
       static buildLineName(moves, index) {
         const preview = moves.slice(0, 6).map((m, idx) => {
-          if (idx % 2 === 0) return `${Math.floor(idx / 2) + 1}. ${m.san}`;
-          return m.san;
+          return idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ${m.san}` : m.san;
         }).join(' ');
         return `Linia #${index}: ${preview}${moves.length > 6 ? '...' : ''}`;
       }
@@ -595,39 +563,45 @@
 
     /**
      * ============================================================================
-     * 4. ALGORYTM SPACED REPETITION (Styl Chessable / SM-2)
+     * 4. SILNIK SPACED REPETITION (SM-2 + OCENY AGAIN / HARD / GOOD / EASY)
      * ============================================================================
      */
     class SpacedRepetitionEngine {
-      /**
-       * Aktualizuje parametry powtórki linii po jej ukończeniu w sesji.
-       * @param {Object} line - Obiekt linii z repertuaru
-       * @param {number} mistakesInRun - Liczba błędów popełnionych podczas tego przejścia
-       */
-      static calculateNextReview(line, mistakesInRun) {
+      static calculateNextReview(line, mistakesInRun = 0, rating = null) {
         const now = Date.now();
         const HOUR_MS = 3600 * 1000;
-        let { repetitions, intervalHours, easeFactor, mistakesCount } = line;
+        let repetitions = line.repetitions || 0;
+        let intervalHours = line.intervalHours || 0;
+        let easeFactor = line.easeFactor || 2.5;
+        let mistakesCount = line.mistakesCount || 0;
 
-        if (mistakesInRun > 0) {
-          // Błąd w linii: resetujemy serię powtórek i ustawiamy szybką powtórkę za 1 godzinę
+        // Jeśli nie podano jawnej oceny (np. automatyczne zakończenie), dobieramy ją na bazie błędów
+        const effectiveRating = rating || (mistakesInRun > 0 ? 'again' : 'good');
+
+        if (effectiveRating === 'again') {
           repetitions = 0;
           intervalHours = 1;
-          easeFactor = Math.max(1.3, (easeFactor || 2.5) - 0.2);
-          mistakesCount = (mistakesCount || 0) + mistakesInRun;
-        } else {
-          // Bezbłędne przejście: progresja w stylu Chessable (4h -> 24h -> 72h -> 7 dni -> ...)
-          repetitions = (repetitions || 0) + 1;
-          if (repetitions === 1) {
-            intervalHours = 4; // 4 godziny po pierwszej nauce
-          } else if (repetitions === 2) {
-            intervalHours = 24; // 1 dzień
-          } else if (repetitions === 3) {
-            intervalHours = 72; // 3 dni
-          } else {
-            intervalHours = Math.round(intervalHours * (easeFactor || 2.5));
-          }
-          easeFactor = Math.min(3.0, (easeFactor || 2.5) + 0.05);
+          easeFactor = Math.max(1.3, easeFactor - 0.2);
+          mistakesCount += Math.max(1, mistakesInRun);
+        } else if (effectiveRating === 'hard') {
+          repetitions = Math.max(1, repetitions);
+          intervalHours = intervalHours > 0 ? Math.max(2, Math.round(intervalHours * 0.75)) : 2;
+          easeFactor = Math.max(1.3, easeFactor - 0.15);
+          mistakesCount += mistakesInRun;
+        } else if (effectiveRating === 'good') {
+          repetitions += 1;
+          if (repetitions === 1) intervalHours = 6;
+          else if (repetitions === 2) intervalHours = 24;
+          else if (repetitions === 3) intervalHours = 72;
+          else intervalHours = Math.max(24, Math.round((intervalHours || 24) * easeFactor));
+          mistakesCount += mistakesInRun;
+        } else if (effectiveRating === 'easy') {
+          repetitions += 1;
+          if (repetitions === 1) intervalHours = 24;
+          else if (repetitions === 2) intervalHours = 72;
+          else intervalHours = Math.max(72, Math.round((intervalHours || 48) * (easeFactor + 0.25)));
+          easeFactor = Math.min(3.2, easeFactor + 0.1);
+          mistakesCount += mistakesInRun;
         }
 
         return {
@@ -654,11 +628,9 @@
         if (!nextReview || nextReview === 0) return 'Nowa (nieuczona)';
         const diff = nextReview - Date.now();
         if (diff <= 0) return 'Do powtórki teraz!';
-        
         const minutes = Math.floor(diff / 60000);
         const hours = Math.floor(minutes / 60);
         const days = Math.floor(hours / 24);
-
         if (days > 0) return `za ${days} d. ${hours % 24} godz.`;
         if (hours > 0) return `za ${hours} godz. ${minutes % 60} min.`;
         return `za ${Math.max(1, minutes)} min.`;
@@ -667,16 +639,18 @@
 
     /**
      * ============================================================================
-     * 5. WARSTWA DANYCH I SYNCHRONIZACJA Z SUPABASE
+     * 5. SYNCHRONIZACJA Z SUPABASE + BEZPIECZNY START SESJI PO F5
      * ============================================================================
      */
     class StorageAndSyncManager {
-      constructor(onStatusChange) {
+      constructor(onStatusChange, onSessionReady) {
         this.onStatusChange = onStatusChange;
+        this.onSessionReady = onSessionReady;
         this.localKey = 'repertoire_trainer_data_v1';
         this.configKey = 'repertoire_trainer_supabase_cfg_v1';
         this.supabase = null;
         this.user = null;
+        this.sessionReady = false;
         this.config = this.loadConfig();
         this.initSupabase();
       }
@@ -697,27 +671,41 @@
       }
 
       async initSupabase() {
-        if (this.config.url && this.config.anonKey && window.supabase) {
-          try {
-            this.supabase = window.supabase.createClient(this.config.url, this.config.anonKey);
-            const { data } = await this.supabase.auth.getSession();
-            this.user = data?.session?.user || null;
+        this.sessionReady = false;
 
-            this.supabase.auth.onAuthStateChange((_event, session) => {
-              this.user = session?.user || null;
-              this.updateStatus();
-            });
-
-            this.updateStatus();
-          } catch (err) {
-            console.error('Błąd inicjalizacji Supabase:', err);
-            this.supabase = null;
-            this.updateStatus('error', 'Błąd kluczy Supabase');
-          }
-        } else {
+        if (!this.config.url || !this.config.anonKey || !window.supabase) {
           this.supabase = null;
           this.user = null;
+          this.sessionReady = true;
           this.updateStatus('local', 'Tryb lokalny');
+          return;
+        }
+
+        this.updateStatus('syncing', 'Łączenie z Supabase...');
+
+        try {
+          this.supabase = window.supabase.createClient(this.config.url, this.config.anonKey);
+
+          this.supabase.auth.onAuthStateChange((_event, session) => {
+            this.user = session?.user || null;
+            this.sessionReady = true;
+            this.updateStatus();
+          });
+
+          const { data, error } = await this.supabase.auth.getSession();
+          if (error) throw error;
+
+          this.user = data?.session?.user || null;
+          this.sessionReady = true;
+          this.updateStatus();
+
+          if (this.user && typeof this.onSessionReady === 'function') {
+            await this.onSessionReady(this.user);
+          }
+        } catch (err) {
+          console.error('Błąd inicjalizacji Supabase:', err);
+          this.sessionReady = true;
+          this.updateStatus('warning', 'Sprawdź klucze Supabase');
         }
       }
 
@@ -728,29 +716,44 @@
         }
         if (!this.supabase) {
           this.onStatusChange('local', 'Tryb lokalny');
+        } else if (!this.sessionReady) {
+          this.onStatusChange('syncing', 'Sprawdzanie sesji...');
         } else if (!this.user) {
           this.onStatusChange('warning', 'Supabase: Zaloguj się');
         } else {
-          this.onStatusChange('synced', `Chmura: ${this.user.email.split('@')[0]}`);
+          const handle = (this.user.email || 'użytkownik').split('@')[0];
+          this.onStatusChange('synced', `Chmura: ${handle}`);
         }
       }
 
       loadLocalRepertoire() {
         try {
           const raw = localStorage.getItem(this.localKey);
-          return raw ? JSON.parse(raw) : [];
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? this.normalizeChapters(parsed) : [];
         } catch {
           return [];
         }
+      }
+
+      normalizeChapters(chapters) {
+        return chapters.map(ch => ({
+          ...ch,
+          lines: (ch.lines || []).map(line => ({
+            ...line,
+            moves: (line.moves || []).map(m => ({
+              ...m,
+              comment: m.comment || '',
+              arrows: Array.isArray(m.arrows) ? m.arrows : []
+            }))
+          }))
+        }));
       }
 
       saveLocalRepertoire(chapters) {
         localStorage.setItem(this.localKey, JSON.stringify(chapters));
       }
 
-      /**
-       * Pobiera dane z Supabase (jeśli zalogowano) i łączy z lokalnymi.
-       */
       async pullFromCloud() {
         if (!this.supabase || !this.user) return null;
         this.onStatusChange('syncing', 'Pobieranie z chmury...');
@@ -768,7 +771,7 @@
 
           if (lineErr) throw lineErr;
 
-          const chapters = (repRows || []).map(rep => ({
+          const chapters = this.normalizeChapters((repRows || []).map(rep => ({
             id: rep.id,
             title: rep.title,
             color: rep.color,
@@ -787,10 +790,10 @@
                 lastReviewed: l.last_reviewed,
                 mistakesCount: l.mistakes_count
               }))
-          }));
+          })));
 
           this.saveLocalRepertoire(chapters);
-          this.updateStatus('synced', 'Zsynchronizowano z chmurą');
+          this.updateStatus('synced', `Chmura: ${(this.user.email || '').split('@')[0]}`);
           return chapters;
         } catch (err) {
           console.error('Błąd pobierania z Supabase:', err);
@@ -799,93 +802,115 @@
         }
       }
 
-      /**
-       * Zapisuje cały stan repertuaru do Supabase (upsert rozdziałów i linii).
-       */
       async pushToCloud(chapters) {
         this.saveLocalRepertoire(chapters);
         if (!this.supabase || !this.user) return;
 
         this.onStatusChange('syncing', 'Zapisywanie w chmurze...');
         try {
-          if (chapters.length === 0) return;
+          if (chapters.length > 0) {
+            const repPayload = chapters.map(ch => ({
+              id: ch.id,
+              user_id: this.user.id,
+              title: ch.title,
+              color: ch.color,
+              start_fen: ch.startFen,
+              created_at: new Date(ch.createdAt || Date.now()).toISOString()
+            }));
 
-          const repPayload = chapters.map(ch => ({
-            id: ch.id,
-            user_id: this.user.id,
-            title: ch.title,
-            color: ch.color,
-            start_fen: ch.startFen,
-            created_at: new Date(ch.createdAt || Date.now()).toISOString()
-          }));
+            const { error: repErr } = await this.supabase
+              .from('repertoires')
+              .upsert(repPayload, { onConflict: 'id' });
+            if (repErr) throw repErr;
 
-          const { error: repErr } = await this.supabase
-            .from('repertoires')
-            .upsert(repPayload, { onConflict: 'id' });
-
-          if (repErr) throw repErr;
-
-          const linesPayload = [];
-          chapters.forEach(ch => {
-            ch.lines.forEach(line => {
-              linesPayload.push({
-                id: line.id,
-                repertoire_id: ch.id,
-                user_id: this.user.id,
-                name: line.name,
-                moves: line.moves,
-                repetitions: line.repetitions || 0,
-                interval_hours: line.intervalHours || 0,
-                ease_factor: line.easeFactor || 2.5,
-                next_review: line.nextReview || 0,
-                last_reviewed: line.lastReviewed || null,
-                mistakes_count: line.mistakesCount || 0
+            const linesPayload = [];
+            chapters.forEach(ch => {
+              ch.lines.forEach(line => {
+                linesPayload.push({
+                  id: line.id,
+                  repertoire_id: ch.id,
+                  user_id: this.user.id,
+                  name: line.name,
+                  moves: line.moves,
+                  repetitions: line.repetitions || 0,
+                  interval_hours: line.intervalHours || 0,
+                  ease_factor: line.easeFactor || 2.5,
+                  next_review: line.nextReview || 0,
+                  last_reviewed: line.lastReviewed || null,
+                  mistakes_count: line.mistakesCount || 0
+                });
               });
             });
-          });
 
-          if (linesPayload.length > 0) {
-            const { error: lineErr } = await this.supabase
-              .from('lines')
-              .upsert(linesPayload, { onConflict: 'id' });
-            if (lineErr) throw lineErr;
+            if (linesPayload.length > 0) {
+              const { error: lineErr } = await this.supabase
+                .from('lines')
+                .upsert(linesPayload, { onConflict: 'id' });
+              if (lineErr) throw lineErr;
+            }
           }
 
-          this.updateStatus('synced', 'Zsynchronizowano z chmurą');
+          this.updateStatus('synced', `Chmura: ${(this.user.email || '').split('@')[0]}`);
         } catch (err) {
           console.error('Błąd wysyłania do Supabase:', err);
           this.updateStatus('error', 'Błąd zapisu w chmurze');
         }
       }
 
+      async deleteLineFromCloud(lineId) {
+        if (!this.supabase || !this.user) return;
+        try {
+          const { error } = await this.supabase.from('lines').delete().eq('id', lineId);
+          if (error) throw error;
+        } catch (err) {
+          console.error('Błąd usuwania linii z Supabase:', err);
+        }
+      }
+
       async deleteChapterFromCloud(chapterId) {
         if (!this.supabase || !this.user) return;
         try {
-          await this.supabase.from('repertoires').delete().eq('id', chapterId);
+          const { error } = await this.supabase.from('repertoires').delete().eq('id', chapterId);
+          if (error) throw error;
         } catch (err) {
-          console.error('Błąd usuwania z chmury:', err);
+          console.error('Błąd usuwania rozdziału z Supabase:', err);
         }
       }
     }
 
     /**
      * ============================================================================
-     * 6. GŁÓWNY KONTROLER APLIKACJI (UI, SZACHOWNICA, LOGIKA TRENINGU)
+     * 6. GŁÓWNY KONTROLER APLIKACJI (TRENING, EDYTOR LINII, STRZAŁKI, KOMENTARZE)
      * ============================================================================
      */
     class RepertoireTrainerApp {
       constructor() {
         this.currentView = 'dashboard';
-        this.syncManager = new StorageAndSyncManager((type, text) => this.renderSyncBadge(type, text));
+        this.syncManager = new StorageAndSyncManager(
+          (type, text) => this.renderSyncBadge(type, text),
+          async () => {
+            try {
+              const cloudData = await this.syncManager.pullFromCloud();
+              if (cloudData) {
+                this.chapters = cloudData;
+                this.ensureEditorSelection();
+                this.render();
+              }
+            } catch {
+              // Zachowujemy lokalne dane w razie chwilowego problemu z siecią
+            }
+          }
+        );
+
         this.chapters = this.syncManager.loadLocalRepertoire();
 
-        // Stan treningu (MoveTrainer)
+        // Stan treningu MoveTrainer
         this.session = {
           active: false,
-          mode: 'all', // 'new' | 'due' | 'all' | 'chapter'
-          queue: [], // [{ chapterId, chapterTitle, color, startFen, line }]
+          mode: 'all',
+          queue: [],
           currentIndex: 0,
-          moveIndex: 0, // Indeks aktualnego półruchu w linii
+          moveIndex: 0,
           chess: new Chess(),
           selectedSquare: null,
           legalMoves: [],
@@ -895,32 +920,57 @@
           mistakesInCurrentLine: 0,
           completedInSession: 0,
           currentComment: '',
+          currentArrows: [],
           waitingForOpponent: false,
-          lineFinished: false
+          lineFinished: false,
+          pendingRating: null
         };
 
-        // Stan przeglądarki linii w rozdziale
-        this.inspectedChapterId = null;
+        // Stan zakładki Edycja repertuaru
+        this.editor = {
+          chapterId: null,
+          lineId: null,
+          plyIndex: 0, // 0 = pozycja startowa przed 1. ruchem, k = po k-tym półruchu (1..moves.length)
+          chess: new Chess(),
+          selectedSquare: null,
+          legalMoves: [],
+          arrowColor: 'emerald',
+          arrowStartSquare: null,
+          newLineName: '',
+          newLineMovesInput: '',
+          draftComment: '',
+          draftLineName: '',
+          dirty: false
+        };
 
+        this.inspectedChapterId = null;
+        this.ensureEditorSelection();
         this.init();
       }
 
-      async init() {
+      init() {
         this.render();
-        // Jeśli użytkownik ma skonfigurowany Supabase, pobierz najnowszy stan po starcie
-        setTimeout(async () => {
-          if (this.syncManager.supabase && this.syncManager.user) {
-            try {
-              const cloudData = await this.syncManager.pullFromCloud();
-              if (cloudData) {
-                this.chapters = cloudData;
-                this.render();
-              }
-            } catch (e) {
-              // Ignorujemy przy starcie, mamy dane lokalne
-            }
-          }
-        }, 600);
+      }
+
+      ensureEditorSelection() {
+        if (this.chapters.length === 0) {
+          this.editor.chapterId = null;
+          this.editor.lineId = null;
+          return;
+        }
+        let ch = this.chapters.find(c => c.id === this.editor.chapterId) || this.chapters[0];
+        this.editor.chapterId = ch.id;
+
+        if (ch.lines.length === 0) {
+          this.editor.lineId = null;
+          this.editor.plyIndex = 0;
+          this.editor.chess = new Chess(ch.startFen || undefined);
+          return;
+        }
+
+        let line = ch.lines.find(l => l.id === this.editor.lineId) || ch.lines[0];
+        this.editor.lineId = line.id;
+        this.setEditorPly(Math.min(this.editor.plyIndex, line.moves.length), false);
       }
 
       renderSyncBadge(type, text) {
@@ -948,6 +998,7 @@
           const fresh = await this.syncManager.pullFromCloud();
           if (fresh) {
             this.chapters = fresh;
+            this.ensureEditorSelection();
             this.render();
             this.showToast('Synchronizacja z chmurą zakończona sukcesem!', 'success');
           }
@@ -958,31 +1009,29 @@
 
       setView(view) {
         this.currentView = view;
+        if (view === 'editor') {
+          this.ensureEditorSelection();
+        }
         this.render();
       }
 
       updateNavHighlight() {
-        ['dashboard', 'trainer', 'import', 'settings'].forEach(v => {
+        ['dashboard', 'trainer', 'editor', 'import', 'settings'].forEach(v => {
           const dBtn = document.getElementById(`nav-${v}`);
           const mBtn = document.getElementById(`mnav-${v}`);
           if (dBtn) {
             dBtn.className = v === this.currentView
-              ? 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white shadow'
-              : 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/70 transition';
+              ? 'nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white shadow'
+              : 'nav-btn px-3 py-1.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/70 transition';
           }
           if (mBtn) {
             mBtn.className = v === this.currentView
-              ? 'mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-xs font-semibold text-emerald-400'
-              : 'mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-xs font-medium text-slate-400';
+              ? 'mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold text-emerald-400'
+              : 'mnav-btn flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-medium text-slate-400';
           }
         });
       }
 
-      /**
-       * ========================================================================
-       * RENDEROWANIE WIDOKÓW
-       * ========================================================================
-       */
       render() {
         this.updateNavHighlight();
         const main = document.getElementById('main-content');
@@ -994,7 +1043,11 @@
             break;
           case 'trainer':
             main.innerHTML = this.renderTrainerView();
-            this.attachBoardEvents();
+            this.attachTrainerBoardEvents();
+            break;
+          case 'editor':
+            main.innerHTML = this.renderEditorView();
+            this.attachEditorBoardEvents();
             break;
           case 'import':
             main.innerHTML = this.renderImportView();
@@ -1006,7 +1059,76 @@
       }
 
       /**
-       * WIDOK 1: PULPIT REPERTUARU I STATYSTYKI
+       * ========================================================================
+       * WSPÓLNY RENDERER STRZAŁEK SVG NAD SZACHOWNICĄ
+       * ========================================================================
+       */
+      renderArrowsSvg(arrows, orientation = 'white', overlayId = 'arrows-svg') {
+        if (!arrows || arrows.length === 0) {
+          return `<svg id="${overlayId}" class="arrows-overlay" viewBox="0 0 800 800"></svg>`;
+        }
+
+        const files = orientation === 'white'
+          ? ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+          : ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
+        const ranks = orientation === 'white'
+          ? ['8', '7', '6', '5', '4', '3', '2', '1']
+          : ['1', '2', '3', '4', '5', '6', '7', '8'];
+
+        const sqCenter = (sq) => {
+          if (!sq || sq.length !== 2) return null;
+          const fIdx = files.indexOf(sq[0]);
+          const rIdx = ranks.indexOf(sq[1]);
+          if (fIdx === -1 || rIdx === -1) return null;
+          return {
+            x: fIdx * 100 + 50,
+            y: rIdx * 100 + 50
+          };
+        };
+
+        const defs = Object.entries(ARROW_PALETTE).map(([key, cfg]) => `
+          <marker id="${overlayId}-head-${key}" markerWidth="4.2" markerHeight="4.2" refX="2.5" refY="2.1" orient="auto">
+            <polygon points="0 0, 4.2 2.1, 0 4.2" fill="${cfg.stroke}" fill-opacity="0.92" />
+          </marker>
+        `).join('');
+
+        const elements = arrows.map(arr => {
+          const p1 = sqCenter(arr.from);
+          const p2 = sqCenter(arr.to);
+          if (!p1 || !p2 || (p1.x === p2.x && p1.y === p2.y)) return '';
+
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          // Lekkie skrócenie linii od strony grota strzałki
+          const shorten = 22;
+          const endX = p2.x - (dx / dist) * shorten;
+          const endY = p2.y - (dy / dist) * shorten;
+          const startX = p1.x + (dx / dist) * 14;
+          const startY = p1.y + (dy / dist) * 14;
+
+          const colorKey = ARROW_PALETTE[arr.color] ? arr.color : 'emerald';
+          const stroke = ARROW_PALETTE[colorKey].stroke;
+
+          return `
+            <line x1="${startX.toFixed(1)}" y1="${startY.toFixed(1)}" x2="${endX.toFixed(1)}" y2="${endY.toFixed(1)}"
+              stroke="${stroke}" stroke-width="14" stroke-linecap="round" stroke-opacity="0.86"
+              marker-end="url(#${overlayId}-head-${colorKey})" />
+          `;
+        }).join('');
+
+        return `
+          <svg id="${overlayId}" class="arrows-overlay" viewBox="0 0 800 800">
+            <defs>${defs}</defs>
+            ${elements}
+          </svg>
+        `;
+      }
+
+      /**
+       * ========================================================================
+       * WIDOK 1: PULPIT REPERTUARU
+       * ========================================================================
        */
       renderDashboardView() {
         let totalLines = 0;
@@ -1025,7 +1147,6 @@
 
         const masteryPercent = totalLines > 0 ? Math.round((masteredLines / totalLines) * 100) : 0;
 
-        // Jeśli przeglądany jest konkretny rozdział
         if (this.inspectedChapterId) {
           const ch = this.chapters.find(c => c.id === this.inspectedChapterId);
           if (ch) return this.renderChapterDetails(ch);
@@ -1034,7 +1155,6 @@
 
         return `
           <div class="space-y-6">
-            <!-- Baner powitalny i szybkie akcje treningowe -->
             <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
               <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                 <div>
@@ -1043,7 +1163,7 @@
                   </span>
                   <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Gotowy na dzisiejszą sesję?</h2>
                   <p class="text-slate-400 text-sm mt-1 max-w-xl">
-                    Algorytm Spaced Repetition pilnuje, które odgałęzienia z Lichess Studies wymagają powtórki właśnie teraz.
+                    Trenuj warianty z Lichess Studies, edytuj komentarze, strzałki i ruchy bezpośrednio w przeglądarce oraz synchronizuj postępy w Supabase.
                   </p>
                 </div>
 
@@ -1060,7 +1180,6 @@
                 </div>
               </div>
 
-              <!-- Karty statystyk -->
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-800/80">
                 <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
                   <div class="text-xs text-slate-400 font-medium">Wszystkie linie</div>
@@ -1081,29 +1200,33 @@
               </div>
             </div>
 
-            <!-- Lista rozdziałów / repertuarów -->
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-lg font-bold text-white">Twoje Rozdziały Repertuaru (${this.chapters.length})</h3>
-              <button onclick="app.setView('import')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs sm:text-sm font-semibold border border-slate-700 transition">
-                + Dodaj PGN z Lichess
-              </button>
+              <div class="flex items-center gap-2">
+                <button onclick="app.setView('editor')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs sm:text-sm font-semibold border border-slate-700 transition">
+                  Edytuj linie i komentarze
+                </button>
+                <button onclick="app.setView('import')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs sm:text-sm font-semibold border border-slate-700 transition">
+                  + Dodaj PGN z Lichess
+                </button>
+              </div>
             </div>
 
             ${this.chapters.length === 0 ? `
               <div class="bg-slate-900/70 border border-dashed border-slate-700 rounded-2xl p-8 text-center">
                 <div class="w-14 h-14 rounded-2xl bg-slate-800 mx-auto flex items-center justify-center text-emerald-400 mb-3">
-                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
                 </div>
                 <h4 class="text-lg font-bold text-white">Brak zaimportowanych wariantów</h4>
                 <p class="text-sm text-slate-400 max-w-md mx-auto mt-1 mb-5">
-                  Wklej eksport PGN ze swojego Lichess Study albo załaduj przykładowy repertuar (Partia Włoska lub Obrona Sycylijska), aby przetestować trening.
+                  Wklej PGN z Lichess Study albo załaduj jeden z gotowych przykładów startowych poniżej.
                 </p>
                 <div class="flex flex-wrap justify-center gap-3">
                   <button onclick="app.loadSampleRepertoire('italian')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-                    Załaduj przykład: Partia Włoska (Białe)
+                    Przykład: Partia Włoska (Białe)
                   </button>
                   <button onclick="app.loadSampleRepertoire('sicilian')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold border border-slate-700 transition">
-                    Załaduj przykład: Najdorf &amp; Alapin (Czarne)
+                    Przykład: Najdorf &amp; Alapin (Czarne)
                   </button>
                 </div>
               </div>
@@ -1133,11 +1256,11 @@
             <div>
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-4 h-4 rounded-full border border-slate-600 flex-shrink-0 ${ch.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'}" title="${ch.color === 'white' ? 'Grasz Białymi' : 'Grasz Czarnymi'}"></span>
+                  <span class="w-4 h-4 rounded-full border border-slate-600 flex-shrink-0 ${ch.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'}"></span>
                   <h4 class="font-bold text-white text-base leading-snug">${this.escapeHtml(ch.title)}</h4>
                 </div>
                 <button onclick="app.confirmDeleteChapter('${ch.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition" title="Usuń rozdział">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                 </button>
               </div>
 
@@ -1147,7 +1270,6 @@
                 ${fresh > 0 ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-semibold">Nowe: ${fresh}</span>` : ''}
               </div>
 
-              <!-- Pasek postępu -->
               <div class="mt-4">
                 <div class="flex justify-between text-xs text-slate-400 mb-1">
                   <span>Przerobiono: ${learned}/${total}</span>
@@ -1162,8 +1284,11 @@
             <div class="mt-5 pt-3.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
               <span class="text-[11px] text-slate-500">Ost: ${lastRevStr}</span>
               <div class="flex items-center gap-2">
+                <button onclick="app.openLineInEditor('${ch.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs font-medium transition">
+                  Edytuj
+                </button>
                 <button onclick="app.inspectChapter('${ch.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">
-                  Przeglądaj linie
+                  Linie
                 </button>
                 <button onclick="app.startChapterTraining('${ch.id}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
                   Trenuj
@@ -1180,16 +1305,21 @@
             <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
               <div class="flex items-center gap-3">
                 <button onclick="app.inspectChapter(null)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
                 </button>
                 <div>
                   <h2 class="text-lg font-bold text-white">${this.escapeHtml(ch.title)}</h2>
-                  <p class="text-xs text-slate-400">Kolor: ${ch.color === 'white' ? 'Białe' : 'Czarne'} • Liczba wyekstrahowanych linii: ${ch.lines.length}</p>
+                  <p class="text-xs text-slate-400">Kolor: ${ch.color === 'white' ? 'Białe' : 'Czarne'} • Liczba linii: ${ch.lines.length}</p>
                 </div>
               </div>
-              <button onclick="app.startChapterTraining('${ch.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-                Trenuj ten rozdział
-              </button>
+              <div class="flex gap-2">
+                <button onclick="app.openLineInEditor('${ch.id}')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 text-sm font-semibold border border-slate-700 transition">
+                  Edytuj w edytorze
+                </button>
+                <button onclick="app.startChapterTraining('${ch.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+                  Trenuj rozdział
+                </button>
+              </div>
             </div>
 
             <div class="space-y-2.5">
@@ -1206,19 +1336,29 @@
                   return i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ${m.san}` : m.san;
                 }).join(' ');
 
+                const commentsCount = line.moves.filter(m => m.comment).length;
+                const arrowsCount = line.moves.reduce((acc, m) => acc + (m.arrows?.length || 0), 0);
+
                 return `
                   <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="space-y-1">
                       <div class="flex flex-wrap items-center gap-2">
                         <span class="text-xs font-bold text-slate-400">#${idx + 1}</span>
                         ${statusBadge}
-                        <span class="text-[11px] text-slate-500">Seria bez błędu: ${line.repetitions || 0} • Pomyłki: ${line.mistakesCount || 0}</span>
+                        <span class="text-[11px] text-slate-400">EF: ${(line.easeFactor || 2.5).toFixed(2)} • Seria: ${line.repetitions || 0} • Błędy: ${line.mistakesCount || 0}</span>
+                        ${commentsCount > 0 ? `<span class="text-[11px] text-emerald-400">Komentarze: ${commentsCount}</span>` : ''}
+                        ${arrowsCount > 0 ? `<span class="text-[11px] text-sky-400">Strzałki: ${arrowsCount}</span>` : ''}
                       </div>
                       <p class="font-mono text-xs sm:text-sm text-slate-200 leading-relaxed">${this.escapeHtml(fullNotation)}</p>
                     </div>
-                    <button onclick="app.startSingleLineTraining('${ch.id}', '${line.id}')" class="self-start sm:self-center flex-shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-semibold transition">
-                      Ćwicz linię
-                    </button>
+                    <div class="flex items-center gap-2 self-start sm:self-center flex-shrink-0">
+                      <button onclick="app.openLineInEditor('${ch.id}', '${line.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs font-semibold transition">
+                        Edytuj
+                      </button>
+                      <button onclick="app.startSingleLineTraining('${ch.id}', '${line.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-semibold transition">
+                        Ćwicz linię
+                      </button>
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -1234,7 +1374,7 @@
 
       /**
        * ========================================================================
-       * LOGIKA SESJI TRENINGOWEJ (MOVETRAINER)
+       * TRENING MOVETRAINER + OCENY AGAIN / HARD / GOOD / EASY + STRZAŁKI
        * ========================================================================
        */
       startTrainingSession(mode = 'all') {
@@ -1245,11 +1385,7 @@
             const isNew = SpacedRepetitionEngine.isLineNew(line);
             const isDue = SpacedRepetitionEngine.isLineDue(line);
 
-            if (mode === 'new' && isNew) {
-              queue.push({ chapterId: ch.id, chapterTitle: ch.title, color: ch.color, startFen: ch.startFen, line });
-            } else if (mode === 'due' && isDue) {
-              queue.push({ chapterId: ch.id, chapterTitle: ch.title, color: ch.color, startFen: ch.startFen, line });
-            } else if (mode === 'all') {
+            if ((mode === 'new' && isNew) || (mode === 'due' && isDue) || mode === 'all') {
               queue.push({ chapterId: ch.id, chapterTitle: ch.title, color: ch.color, startFen: ch.startFen, line });
             }
           });
@@ -1260,7 +1396,6 @@
           return;
         }
 
-        // Sortujemy priorytetowo: najpierw zaległe powtórki, potem nowe
         queue.sort((a, b) => (a.line.nextReview || 0) - (b.line.nextReview || 0));
 
         this.session = {
@@ -1278,8 +1413,10 @@
           mistakesInCurrentLine: 0,
           completedInSession: 0,
           currentComment: '',
+          currentArrows: [],
           waitingForOpponent: false,
-          lineFinished: false
+          lineFinished: false,
+          pendingRating: null
         };
 
         this.currentView = 'trainer';
@@ -1297,8 +1434,6 @@
           startFen: ch.startFen,
           line
         }));
-
-        // Priorytet dla zaległych i nowych
         queue.sort((a, b) => (a.line.nextReview || 0) - (b.line.nextReview || 0));
 
         this.session = {
@@ -1316,8 +1451,10 @@
           mistakesInCurrentLine: 0,
           completedInSession: 0,
           currentComment: '',
+          currentArrows: [],
           waitingForOpponent: false,
-          lineFinished: false
+          lineFinished: false,
+          pendingRating: null
         };
 
         this.currentView = 'trainer';
@@ -1345,8 +1482,10 @@
           mistakesInCurrentLine: 0,
           completedInSession: 0,
           currentComment: '',
+          currentArrows: [],
           waitingForOpponent: false,
-          lineFinished: false
+          lineFinished: false,
+          pendingRating: null
         };
 
         this.currentView = 'trainer';
@@ -1361,7 +1500,7 @@
           return;
         }
 
-        this.session.chess = new Chess(item.startFen);
+        this.session.chess = new Chess(item.startFen || undefined);
         this.session.moveIndex = 0;
         this.session.selectedSquare = null;
         this.session.legalMoves = [];
@@ -1370,16 +1509,15 @@
         this.session.hintSquares = [];
         this.session.mistakesInCurrentLine = 0;
         this.session.currentComment = '';
+        this.session.currentArrows = [];
         this.session.lineFinished = false;
         this.session.waitingForOpponent = false;
+        this.session.pendingRating = null;
 
         this.render();
         this.advanceOpponentMovesIfNeeded();
       }
 
-      /**
-       * Jeśli teraz jest ruch przeciwnika, wykonuje go automatycznie z krótkim opóźnieniem.
-       */
       advanceOpponentMovesIfNeeded() {
         const item = this.session.queue[this.session.currentIndex];
         if (!item) return;
@@ -1393,20 +1531,17 @@
         const expectedMove = line.moves[this.session.moveIndex];
         const turnColor = this.session.chess.turn() === 'w' ? 'white' : 'black';
 
-        // Jeśli tura nie należy do użytkownika, komputer wykonuje ruch
         if (turnColor !== color) {
           this.session.waitingForOpponent = true;
           this.render();
 
           setTimeout(() => {
-            // Upewniamy się, że sesja się nie zmieniła
             if (!this.session.active || this.currentView !== 'trainer') return;
             const moveResult = this.session.chess.move(expectedMove.san, { sloppy: true });
             if (moveResult) {
               this.session.lastMove = { from: moveResult.from, to: moveResult.to };
-              if (expectedMove.comment) {
-                this.session.currentComment = expectedMove.comment;
-              }
+              if (expectedMove.comment) this.session.currentComment = expectedMove.comment;
+              this.session.currentArrows = Array.isArray(expectedMove.arrows) ? [...expectedMove.arrows] : [];
               this.session.moveIndex++;
               this.session.waitingForOpponent = false;
               this.render();
@@ -1415,14 +1550,11 @@
                 this.handleLineCompleted();
               }
             }
-          }, 360);
+          }, 340);
         }
       }
 
-      /**
-       * Obsługa kliknięcia na pole szachownicy przez użytkownika
-       */
-      handleSquareClick(square) {
+      handleTrainerSquareClick(square) {
         if (!this.session.active || this.session.waitingForOpponent || this.session.lineFinished) return;
 
         const item = this.session.queue[this.session.currentIndex];
@@ -1431,7 +1563,6 @@
         const turnColor = this.session.chess.turn() === 'w' ? 'white' : 'black';
         if (turnColor !== item.color) return;
 
-        // Jeśli kliknięto to samo pole -> odznacz
         if (this.session.selectedSquare === square) {
           this.session.selectedSquare = null;
           this.session.legalMoves = [];
@@ -1439,18 +1570,15 @@
           return;
         }
 
-        // Jeśli pole jest już zaznaczone, próbujemy wykonać ruch na kliknięte pole
         if (this.session.selectedSquare) {
-          const attempted = this.tryUserMove(this.session.selectedSquare, square);
-          if (attempted) return;
+          const moved = this.tryUserMove(this.session.selectedSquare, square);
+          if (moved) return;
         }
 
-        // Zaznaczamy własną figurę
         const piece = this.session.chess.get(square);
         if (piece && ((piece.color === 'w' && item.color === 'white') || (piece.color === 'b' && item.color === 'black'))) {
           this.session.selectedSquare = square;
-          const moves = this.session.chess.moves({ square, verbose: true });
-          this.session.legalMoves = moves.map(m => m.to);
+          this.session.legalMoves = this.session.chess.moves({ square, verbose: true }).map(m => m.to);
           this.render();
         } else {
           this.session.selectedSquare = null;
@@ -1459,31 +1587,24 @@
         }
       }
 
-      /**
-       * Weryfikuje ruch użytkownika względem repertuaru z Lichess Study
-       */
       tryUserMove(from, to) {
         const item = this.session.queue[this.session.currentIndex];
         const expectedMove = item.line.moves[this.session.moveIndex];
         if (!expectedMove) return false;
 
-        // Sprawdzamy czy ruch jest w ogóle legalny w szachach (domyślnie promocja do hetmana)
         const testChess = new Chess(this.session.chess.fen());
         const moveObj = testChess.move({ from, to, promotion: 'q' });
         if (!moveObj) return false;
 
-        // Porównujemy z oczekiwanym ruchem z repertuaru
         if (moveObj.from === expectedMove.from && moveObj.to === expectedMove.to) {
-          // RUCH POPRAWNY!
           this.session.chess.move({ from, to, promotion: 'q' });
           this.session.selectedSquare = null;
           this.session.legalMoves = [];
           this.session.errorSquare = null;
           this.session.hintSquares = [];
           this.session.lastMove = { from: moveObj.from, to: moveObj.to };
-          if (expectedMove.comment) {
-            this.session.currentComment = expectedMove.comment;
-          }
+          if (expectedMove.comment) this.session.currentComment = expectedMove.comment;
+          this.session.currentArrows = Array.isArray(expectedMove.arrows) ? [...expectedMove.arrows] : [];
           this.session.moveIndex++;
           this.render();
 
@@ -1494,22 +1615,20 @@
           }
           return true;
         } else {
-          // RUCH BŁĘDNY (niezgodny z repertuarem)!
           this.session.selectedSquare = null;
           this.session.legalMoves = [];
           this.session.errorSquare = to;
           this.session.mistakesInCurrentLine++;
           this.render();
 
-          const boardEl = document.getElementById('chess-board');
+          const boardEl = document.getElementById('trainer-board');
           if (boardEl) {
             boardEl.classList.remove('board-shake');
             void boardEl.offsetWidth;
             boardEl.classList.add('board-shake');
           }
 
-          this.showToast(`Nie ten ruch! Szukasz innego ruchu w repertuarze.`, 'error');
-
+          this.showToast('Nie ten ruch! Spróbuj ponownie lub użyj podpowiedzi.', 'error');
           setTimeout(() => {
             this.session.errorSquare = null;
             this.render();
@@ -1524,7 +1643,6 @@
         const expectedMove = item.line.moves[this.session.moveIndex];
         if (!expectedMove) return;
 
-        // Pierwsze kliknięcie podświetla figurę do ruszenia, drugie także pole docelowe
         if (this.session.hintSquares.length === 0) {
           this.session.hintSquares = [expectedMove.from];
         } else {
@@ -1543,36 +1661,36 @@
         this.tryUserMove(expectedMove.from, expectedMove.to);
       }
 
-      async handleLineCompleted() {
+      handleLineCompleted() {
         this.session.lineFinished = true;
         this.session.completedInSession++;
+        this.render();
+      }
 
+      async rateCompletedLine(rating) {
         const item = this.session.queue[this.session.currentIndex];
-        const mistakes = this.session.mistakesInCurrentLine;
+        if (!item) return;
 
-        // Aktualizujemy statystyki SM-2 tej linii w głównym stanie
+        const mistakes = this.session.mistakesInCurrentLine;
         const chapter = this.chapters.find(c => c.id === item.chapterId);
         if (chapter) {
           const lineIdx = chapter.lines.findIndex(l => l.id === item.line.id);
           if (lineIdx !== -1) {
-            const updatedLine = SpacedRepetitionEngine.calculateNextReview(chapter.lines[lineIdx], mistakes);
+            const updatedLine = SpacedRepetitionEngine.calculateNextReview(chapter.lines[lineIdx], mistakes, rating);
             chapter.lines[lineIdx] = updatedLine;
             item.line = updatedLine;
           }
         }
 
-        // Jeśli był błąd, dorzucamy tę linię na koniec bieżącej kolejki sesji (jak na Chessable!)
-        if (mistakes > 0) {
+        if (rating === 'again') {
           this.session.queue.push({ ...item });
-          this.showToast('Linia ukończona z błędami — wraca na koniec kolejki w tej sesji.', 'info');
+          this.showToast('Oceniono jako "Again" — linia wróci na koniec kolejki w tej sesji.', 'info');
         } else {
-          this.showToast(`Świetnie! Następna powtórka ${SpacedRepetitionEngine.formatTimeUntilReview(item.line.nextReview)}.`, 'success');
+          this.showToast(`Zapisano ocenę "${rating.toUpperCase()}" • Następna powtórka ${SpacedRepetitionEngine.formatTimeUntilReview(item.line.nextReview)}.`, 'success');
         }
 
-        this.render();
-
-        // Automatyczna synchronizacja z Supabase w tle
         await this.syncManager.pushToCloud(this.chapters);
+        this.nextLineInSession();
       }
 
       nextLineInSession() {
@@ -1586,30 +1704,21 @@
         }
       }
 
-      /**
-       * WIDOK 2: INTERAKTYWNY MOVETRAINER (SZACHOWNICA + PANEL KONTROLNY)
-       */
       renderTrainerView() {
         if (!this.session.active || this.session.queue.length === 0) {
           return `
             <div class="max-w-xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center my-6">
               <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto mb-4">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               </div>
               <h2 class="text-2xl font-bold text-white">Brak aktywnej sesji treningowej</h2>
               <p class="text-slate-400 text-sm mt-2 mb-6">
-                Wybierz tryb nauki z pulpitu repertuaru, aby rozpocząć interaktywny trening na szachownicy.
+                Wybierz tryb powtórek lub nauki nowych wariantów, aby rozpocząć trening.
               </p>
               <div class="flex flex-wrap justify-center gap-3">
-                <button onclick="app.startTrainingSession('due')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition">
-                  Powtórz zaległe
-                </button>
-                <button onclick="app.startTrainingSession('new')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
-                  Ucz się nowych
-                </button>
-                <button onclick="app.startTrainingSession('all')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
-                  Wszystkie linie
-                </button>
+                <button onclick="app.startTrainingSession('due')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition">Powtórz zaległe</button>
+                <button onclick="app.startTrainingSession('new')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">Ucz się nowych</button>
+                <button onclick="app.startTrainingSession('all')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">Wszystkie linie</button>
               </div>
             </div>
           `;
@@ -1621,7 +1730,6 @@
 
         return `
           <div class="space-y-4">
-            <!-- Górny pasek postępu sesji -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-emerald-400 flex-shrink-0">
@@ -1633,8 +1741,11 @@
                 </div>
               </div>
 
-              <div class="flex items-center gap-3">
-                <div class="w-28 sm:w-36 h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="flex items-center gap-2.5">
+                <button onclick="app.openLineInEditor('${item.chapterId}', '${item.line.id}', ${this.session.moveIndex})" class="text-xs text-sky-400 hover:text-sky-300 px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 transition">
+                  Edytuj tę linię
+                </button>
+                <div class="w-24 sm:w-32 h-2 bg-slate-800 rounded-full overflow-hidden">
                   <div class="h-full bg-emerald-500 transition-all duration-300" style="width: ${progressPct}%"></div>
                 </div>
                 <button onclick="app.setView('dashboard')" class="text-xs text-slate-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-slate-800/80 transition">
@@ -1643,48 +1754,48 @@
               </div>
             </div>
 
-            <!-- Główny układ dwukolumnowy: Szachownica + Panel boczny -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              
-              <!-- LEWA KOLUMNA: SZACHOWNICA -->
               <div class="lg:col-span-7 flex flex-col items-center">
-                <div id="chess-board" class="chess-board-container grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden shadow-2xl border-2 border-slate-700">
-                  ${this.renderBoardSquares(item.color)}
+                <div class="chess-board-wrapper">
+                  <div id="trainer-board" class="chess-board-grid">
+                    ${this.renderBoardSquares(this.session.chess, item.color, {
+                      selectedSquare: this.session.selectedSquare,
+                      legalMoves: this.session.legalMoves,
+                      lastMove: this.session.lastMove,
+                      errorSquare: this.session.errorSquare,
+                      hintSquares: this.session.hintSquares
+                    })}
+                  </div>
+                  ${this.renderArrowsSvg(this.session.currentArrows, item.color, 'trainer-arrows-svg')}
                 </div>
 
-                <!-- Pasek statusu ruchu pod szachownicą -->
-                <div class="w-full max-w-[min(86vw,540px)] lg:max-w-[min(72vh,580px)] mt-3 flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800">
+                <div class="w-full max-w-[min(88vw,540px)] lg:max-w-[min(72vh,580px)] mt-3 flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800">
                   <div class="flex items-center gap-2 text-sm font-medium">
                     ${this.session.lineFinished
-                      ? `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span class="text-emerald-400 font-bold">Linia ukończona!</span>`
+                      ? `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span class="text-emerald-400 font-bold">Linia ukończona — oceń przypomnienie</span>`
                       : this.session.waitingForOpponent
                         ? `<span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span><span class="text-slate-300">Ruch przeciwnika...</span>`
                         : `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span class="text-white">Twój ruch (${item.color === 'white' ? 'Białe' : 'Czarne'})</span>`
                     }
                   </div>
                   <div class="text-xs text-slate-400">
-                    Błędy w linii: <span class="${this.session.mistakesInCurrentLine > 0 ? 'text-rose-400 font-bold' : 'text-slate-300'}">${this.session.mistakesInCurrentLine}</span>
+                    Błędy: <span class="${this.session.mistakesInCurrentLine > 0 ? 'text-rose-400 font-bold' : 'text-slate-300'}">${this.session.mistakesInCurrentLine}</span>
                   </div>
                 </div>
               </div>
 
-              <!-- PRAWA KOLUMNA: KOMENTARZE, NOTACJA I PRZYCISKI -->
               <div class="lg:col-span-5 space-y-4">
-                
-                <!-- Komentarz z Lichess Study -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 min-h-[100px] flex flex-col justify-between">
-                  <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1.5 flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
-                    Komentarz / Idea ruchu
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 min-h-[104px] flex flex-col justify-between">
+                  <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">
+                    Komentarz / Idea pozycji
                   </div>
                   <p class="text-sm text-slate-200 leading-relaxed">
                     ${this.session.currentComment
                       ? this.escapeHtml(this.session.currentComment)
-                      : '<span class="text-slate-500 italic">Brak komentarza dla tego ruchu. Wykonaj poprawny ruch z repertuaru.</span>'}
+                      : '<span class="text-slate-500 italic">Brak komentarza dla bieżącego kroku.</span>'}
                   </p>
                 </div>
 
-                <!-- Dotychczas zagrane ruchy w tej linii -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
                   <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
                     Przebieg linii (${this.session.moveIndex} / ${item.line.moves.length} półruchów)
@@ -1694,25 +1805,32 @@
                   </div>
                 </div>
 
-                <!-- Przyciski akcji treningowych -->
                 ${this.session.lineFinished ? `
-                  <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center justify-between text-sm">
-                      <span class="text-emerald-300 font-semibold">Następna powtórka:</span>
-                      <span class="text-white font-bold">${SpacedRepetitionEngine.formatTimeUntilReview(item.line.nextReview)}</span>
+                  <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl p-4 space-y-3 shadow-lg">
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                      Jak łatwo przypomniałeś sobie tę linię?
                     </div>
-                    <button onclick="app.nextLineInSession()" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition">
-                      ${this.session.currentIndex + 1 < totalInQueue ? 'Następna linia →' : 'Zakończ sesję ✓'}
-                    </button>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <button onclick="app.rateCompletedLine('again')" class="py-2.5 px-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold text-xs transition">
+                        Again<div class="text-[10px] font-normal opacity-80">1 godz.</div>
+                      </button>
+                      <button onclick="app.rateCompletedLine('hard')" class="py-2.5 px-2 rounded-xl bg-amber-600/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 font-bold text-xs transition">
+                        Hard<div class="text-[10px] font-normal opacity-80">krótko</div>
+                      </button>
+                      <button onclick="app.rateCompletedLine('good')" class="py-2.5 px-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/40 font-bold text-xs transition">
+                        Good<div class="text-[10px] font-normal opacity-80">standard</div>
+                      </button>
+                      <button onclick="app.rateCompletedLine('easy')" class="py-2.5 px-2 rounded-xl bg-sky-600/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 border border-sky-500/40 font-bold text-xs transition">
+                        Easy<div class="text-[10px] font-normal opacity-80">dłużej</div>
+                      </button>
+                    </div>
                   </div>
                 ` : `
                   <div class="grid grid-cols-2 gap-3">
                     <button onclick="app.showHint()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-400 font-semibold text-sm border border-slate-700 flex items-center justify-center gap-2 transition">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
                       Podpowiedź
                     </button>
                     <button onclick="app.playExpectedMoveForUser()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold text-sm border border-slate-700 flex items-center justify-center gap-2 transition">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
                       Pokaż ruch
                     </button>
                   </div>
@@ -1723,7 +1841,685 @@
         `;
       }
 
-      renderBoardSquares(orientation) {
+      attachTrainerBoardEvents() {
+        const boardEl = document.getElementById('trainer-board');
+        if (!boardEl) return;
+        boardEl.querySelectorAll('.square').forEach(sqEl => {
+          sqEl.addEventListener('click', () => {
+            const sq = sqEl.getAttribute('data-square');
+            if (sq) this.handleTrainerSquareClick(sq);
+          });
+        });
+      }
+
+      /**
+       * ========================================================================
+       * WIDOK EDYCJI REPERTUARU: DODAWANIE/USUWANIE LINII, RUCHY, KOMENTARZE, STRZAŁKI
+       * ========================================================================
+       */
+      openLineInEditor(chapterId, lineId = null, plyIndex = 0) {
+        this.editor.chapterId = chapterId;
+        const ch = this.chapters.find(c => c.id === chapterId);
+        if (ch && ch.lines.length > 0) {
+          const line = ch.lines.find(l => l.id === lineId) || ch.lines[0];
+          this.editor.lineId = line.id;
+          this.setEditorPly(plyIndex, false);
+        } else {
+          this.editor.lineId = null;
+          this.editor.plyIndex = 0;
+          this.editor.chess = new Chess(ch?.startFen || undefined);
+          this.editor.draftComment = '';
+          this.editor.draftLineName = '';
+        }
+        this.currentView = 'editor';
+        this.render();
+      }
+
+      getActiveEditorChapter() {
+        return this.chapters.find(c => c.id === this.editor.chapterId) || null;
+      }
+
+      getActiveEditorLine() {
+        const ch = this.getActiveEditorChapter();
+        if (!ch) return null;
+        return ch.lines.find(l => l.id === this.editor.lineId) || null;
+      }
+
+      setEditorPly(plyIndex, shouldRender = true) {
+        const ch = this.getActiveEditorChapter();
+        const line = this.getActiveEditorLine();
+        const startFen = ch?.startFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+        if (!line) {
+          this.editor.plyIndex = 0;
+          this.editor.chess = new Chess(startFen);
+          this.editor.selectedSquare = null;
+          this.editor.legalMoves = [];
+          this.editor.arrowStartSquare = null;
+          this.editor.draftComment = '';
+          this.editor.draftLineName = '';
+          if (shouldRender) this.render();
+          return;
+        }
+
+        const clamped = Math.max(0, Math.min(plyIndex, line.moves.length));
+        this.editor.plyIndex = clamped;
+        this.editor.selectedSquare = null;
+        this.editor.legalMoves = [];
+        this.editor.arrowStartSquare = null;
+
+        const chess = new Chess(startFen);
+        for (let i = 0; i < clamped; i++) {
+          chess.move(line.moves[i].san, { sloppy: true });
+        }
+        this.editor.chess = chess;
+
+        const moveObj = clamped > 0 ? line.moves[clamped - 1] : null;
+        this.editor.draftComment = moveObj ? (moveObj.comment || '') : '';
+        this.editor.draftLineName = line.name || '';
+
+        if (shouldRender) this.render();
+      }
+
+      onEditorChapterChange(chapterId) {
+        this.editor.chapterId = chapterId;
+        const ch = this.getActiveEditorChapter();
+        this.editor.lineId = ch && ch.lines.length > 0 ? ch.lines[0].id : null;
+        this.setEditorPly(0, true);
+      }
+
+      onEditorLineChange(lineId) {
+        this.editor.lineId = lineId;
+        this.setEditorPly(0, true);
+      }
+
+      /**
+       * Przelicza wszystkie ruchy w linii od startu (weryfikuje legalność SAN i aktualizuje FEN).
+       */
+      recalculateLineMoves(moves, startFen) {
+        const chess = new Chess(startFen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+        const rebuilt = [];
+        for (let i = 0; i < moves.length; i++) {
+          const m = moves[i];
+          const res = chess.move(m.san, { sloppy: true });
+          if (!res) {
+            return { ok: false, errorMove: m.san, index: i };
+          }
+          rebuilt.push({
+            san: res.san,
+            from: res.from,
+            to: res.to,
+            color: res.color === 'w' ? 'white' : 'black',
+            fen: chess.fen(),
+            moveNumber: Math.floor(i / 2) + 1,
+            comment: m.comment || '',
+            arrows: Array.isArray(m.arrows) ? m.arrows : []
+          });
+        }
+        return { ok: true, moves: rebuilt };
+      }
+
+      /**
+       * Kliknięcie na szachownicy w trybie edycji:
+       * Jeśli kliknięto figurę i pole docelowe -> wykonuje ruch (zastępując od bieżącego plyIndex lub dopisując na końcu).
+       * Jeśli wybrano tryb rysowania strzałki -> dodaje strzałkę from -> to dla aktualnego półruchu.
+       */
+      handleEditorSquareClick(square) {
+        const ch = this.getActiveEditorChapter();
+        const line = this.getActiveEditorLine();
+        if (!ch || !line) return;
+
+        // Tryb rysowania strzałki dwoma kliknięciami
+        if (this.editor.arrowDrawMode) {
+          if (!this.editor.arrowStartSquare) {
+            this.editor.arrowStartSquare = square;
+            this.showToast(`Początek strzałki: ${square.toUpperCase()} — kliknij pole docelowe.`, 'info');
+            this.render();
+            return;
+          } else {
+            const from = this.editor.arrowStartSquare;
+            this.editor.arrowStartSquare = null;
+            if (from !== square) {
+              this.addArrowToCurrentPly(from, square, this.editor.arrowColor);
+            }
+            this.render();
+            return;
+          }
+        }
+
+        // Wykonywanie / zastępowanie ruchu na szachownicy w edytorze
+        if (this.editor.selectedSquare) {
+          if (this.editor.selectedSquare === square) {
+            this.editor.selectedSquare = null;
+            this.editor.legalMoves = [];
+            this.render();
+            return;
+          }
+
+          const testChess = new Chess(this.editor.chess.fen());
+          const moveObj = testChess.move({ from: this.editor.selectedSquare, to: square, promotion: 'q' });
+
+          if (moveObj) {
+            // Zastępujemy ruch na pozycji plyIndex i ucinamy dalszą nieaktualną końcówkę (lub dopisujemy na końcu)
+            const prefixMoves = line.moves.slice(0, this.editor.plyIndex);
+            const newMoveEntry = {
+              san: moveObj.san,
+              from: moveObj.from,
+              to: moveObj.to,
+              color: moveObj.color === 'w' ? 'white' : 'black',
+              fen: testChess.fen(),
+              moveNumber: Math.floor(prefixMoves.length / 2) + 1,
+              comment: line.moves[this.editor.plyIndex]?.comment || '',
+              arrows: line.moves[this.editor.plyIndex]?.arrows || []
+            };
+
+            const nextMoves = [...prefixMoves, newMoveEntry];
+            const recalc = this.recalculateLineMoves(nextMoves, ch.startFen);
+            if (!recalc.ok) {
+              this.showToast(`Nielegalny ciąg ruchu: ${recalc.errorMove}`, 'error');
+              return;
+            }
+
+            line.moves = recalc.moves;
+            line.name = PgnRepertoireParser.buildLineName(line.moves, ch.lines.indexOf(line) + 1);
+            this.editor.dirty = true;
+            this.setEditorPly(line.moves.length, true);
+            this.showToast(`Zagrano ${moveObj.san} — pamiętaj kliknąć "Zapisz zmiany w linii".`, 'info');
+            return;
+          }
+        }
+
+        const piece = this.editor.chess.get(square);
+        if (piece) {
+          this.editor.selectedSquare = square;
+          this.editor.legalMoves = this.editor.chess.moves({ square, verbose: true }).map(m => m.to);
+        } else {
+          this.editor.selectedSquare = null;
+          this.editor.legalMoves = [];
+        }
+        this.render();
+      }
+
+      toggleArrowDrawMode() {
+        this.editor.arrowDrawMode = !this.editor.arrowDrawMode;
+        this.editor.arrowStartSquare = null;
+        this.editor.selectedSquare = null;
+        this.editor.legalMoves = [];
+        this.render();
+      }
+
+      addArrowByInputs() {
+        const fromEl = document.getElementById('arrow-from-input');
+        const toEl = document.getElementById('arrow-to-input');
+        const colorEl = document.getElementById('arrow-color-select');
+        const from = (fromEl?.value || '').trim().toLowerCase();
+        const to = (toEl?.value || '').trim().toLowerCase();
+        const color = colorEl?.value || this.editor.arrowColor || 'emerald';
+
+        if (!/^[a-h][1-8]$/.test(from) || !/^[a-h][1-8]$/.test(to) || from === to) {
+          this.showToast('Podaj dwa różne poprawne pola szachownicy, np. e2 i e4.', 'error');
+          return;
+        }
+
+        this.addArrowToCurrentPly(from, to, color);
+        if (fromEl) fromEl.value = '';
+        if (toEl) toEl.value = '';
+        this.render();
+      }
+
+      addArrowToCurrentPly(from, to, color = 'emerald') {
+        const line = this.getActiveEditorLine();
+        if (!line) return;
+
+        if (this.editor.plyIndex === 0) {
+          this.showToast('Wybierz najpierw konkretny ruch w linii (półruch #1 lub dalszy), aby przypisać strzałkę.', 'info');
+          return;
+        }
+
+        const moveItem = line.moves[this.editor.plyIndex - 1];
+        if (!moveItem) return;
+
+        moveItem.arrows = Array.isArray(moveItem.arrows) ? moveItem.arrows : [];
+        const existsIdx = moveItem.arrows.findIndex(a => a.from === from && a.to === to);
+        if (existsIdx !== -1) {
+          moveItem.arrows.splice(existsIdx, 1);
+          this.showToast(`Usunięto strzałkę ${from.toUpperCase()} → ${to.toUpperCase()}.`, 'info');
+        } else {
+          moveItem.arrows.push({ from, to, color });
+          this.showToast(`Dodano strzałkę ${from.toUpperCase()} → ${to.toUpperCase()}.`, 'success');
+        }
+        this.editor.dirty = true;
+      }
+
+      removeArrowAtIndex(arrowIdx) {
+        const line = this.getActiveEditorLine();
+        if (!line || this.editor.plyIndex === 0) return;
+        const moveItem = line.moves[this.editor.plyIndex - 1];
+        if (!moveItem || !Array.isArray(moveItem.arrows)) return;
+
+        moveItem.arrows.splice(arrowIdx, 1);
+        this.editor.dirty = true;
+        this.render();
+      }
+
+      clearArrowsAtCurrentPly() {
+        const line = this.getActiveEditorLine();
+        if (!line || this.editor.plyIndex === 0) return;
+        const moveItem = line.moves[this.editor.plyIndex - 1];
+        if (!moveItem) return;
+
+        moveItem.arrows = [];
+        this.editor.dirty = true;
+        this.render();
+        this.showToast('Wyczyszczono strzałki dla tego ruchu.', 'info');
+      }
+
+      applyCommentDraftToMove() {
+        const line = this.getActiveEditorLine();
+        const commentText = document.getElementById('editor-comment-textarea')?.value ?? this.editor.draftComment;
+        this.editor.draftComment = commentText;
+
+        if (!line) return;
+        if (this.editor.plyIndex === 0) {
+          this.showToast('Wybierz konkretny ruch (np. 1. e4), aby zapisać komentarz do tego ruchu.', 'info');
+          return;
+        }
+
+        const moveItem = line.moves[this.editor.plyIndex - 1];
+        if (moveItem) {
+          moveItem.comment = commentText.trim();
+          this.editor.dirty = true;
+          this.showToast('Zaktualizowano komentarz w pamięci — kliknij "Zapisz zmiany w linii", aby wysłać do bazy.', 'success');
+          this.render();
+        }
+      }
+
+      truncateLineFromPly(targetPly) {
+        const ch = this.getActiveEditorChapter();
+        const line = this.getActiveEditorLine();
+        if (!ch || !line) return;
+
+        if (targetPly <= 0) {
+          this.showToast('Nie można usunąć wszystkich ruchów z linii — użyj "Usuń całą linię".', 'info');
+          return;
+        }
+
+        line.moves = line.moves.slice(0, targetPly);
+        const recalc = this.recalculateLineMoves(line.moves, ch.startFen);
+        if (recalc.ok) {
+          line.moves = recalc.moves;
+        }
+        line.name = PgnRepertoireParser.buildLineName(line.moves, ch.lines.indexOf(line) + 1);
+        this.editor.dirty = true;
+        this.setEditorPly(line.moves.length, true);
+        this.showToast(`Ucięto linię po półruchu #${targetPly}.`, 'info');
+      }
+
+      applySanSequenceToCurrentLine() {
+        const ch = this.getActiveEditorChapter();
+        const line = this.getActiveEditorLine();
+        if (!ch || !line) return;
+
+        const rawSan = document.getElementById('editor-san-edit-input')?.value || '';
+        const cleanedTokens = rawSan
+          .replace(/\{[^}]*\}/g, ' ')
+          .replace(/\d+\.+/g, ' ')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+
+        if (cleanedTokens.length === 0) {
+          this.showToast('Wpisz sekwencję ruchów w notacji SAN, np. e4 e5 Nf3 Nc6.', 'error');
+          return;
+        }
+
+        const chess = new Chess(ch.startFen || undefined);
+        const nextMoves = [];
+
+        for (let i = 0; i < cleanedTokens.length; i++) {
+          const token = cleanedTokens[i].replace(/[!?]+$/g, '');
+          const moveObj = chess.move(token, { sloppy: true });
+          if (!moveObj) {
+            this.showToast(`Niepoprawny lub nielegalny ruch "${cleanedTokens[i]}" na pozycji #${i + 1}.`, 'error');
+            return;
+          }
+
+          const oldMove = line.moves[i];
+          nextMoves.push({
+            san: moveObj.san,
+            from: moveObj.from,
+            to: moveObj.to,
+            color: moveObj.color === 'w' ? 'white' : 'black',
+            fen: chess.fen(),
+            moveNumber: Math.floor(i / 2) + 1,
+            comment: oldMove?.comment || '',
+            arrows: oldMove?.arrows || []
+          });
+        }
+
+        line.moves = nextMoves;
+        line.name = PgnRepertoireParser.buildLineName(line.moves, ch.lines.indexOf(line) + 1);
+        this.editor.dirty = true;
+        this.setEditorPly(line.moves.length, true);
+        this.showToast('Zaktualizowano ruchy linii. Kliknij "Zapisz zmiany w linii", aby zapisać w bazie.', 'success');
+      }
+
+      async addNewLineToChapter() {
+        const ch = this.getActiveEditorChapter();
+        if (!ch) {
+          this.showToast('Najpierw zaimportuj lub utwórz rozdział repertuaru.', 'error');
+          return;
+        }
+
+        const customName = (document.getElementById('new-line-name')?.value || '').trim();
+        const rawMoves = (document.getElementById('new-line-moves')?.value || '').trim();
+
+        const cleanedTokens = rawMoves
+          .replace(/\{[^}]*\}/g, ' ')
+          .replace(/\d+\.+/g, ' ')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+
+        if (cleanedTokens.length === 0) {
+          this.showToast('Wpisz ruchy nowej linii w notacji SAN (np. e4 c5 Nf3 d6).', 'error');
+          return;
+        }
+
+        const chess = new Chess(ch.startFen || undefined);
+        const moves = [];
+
+        for (let i = 0; i < cleanedTokens.length; i++) {
+          const token = cleanedTokens[i].replace(/[!?]+$/g, '');
+          const moveObj = chess.move(token, { sloppy: true });
+          if (!moveObj) {
+            this.showToast(`Błąd w ruchu "${cleanedTokens[i]}" — sprawdź poprawność w notacji SAN.`, 'error');
+            return;
+          }
+          moves.push({
+            san: moveObj.san,
+            from: moveObj.from,
+            to: moveObj.to,
+            color: moveObj.color === 'w' ? 'white' : 'black',
+            fen: chess.fen(),
+            moveNumber: Math.floor(i / 2) + 1,
+            comment: '',
+            arrows: []
+          });
+        }
+
+        const newLine = {
+          id: PgnRepertoireParser.generateId(),
+          name: customName || PgnRepertoireParser.buildLineName(moves, ch.lines.length + 1),
+          moves,
+          repetitions: 0,
+          intervalHours: 0,
+          easeFactor: 2.5,
+          nextReview: 0,
+          lastReviewed: null,
+          mistakesCount: 0
+        };
+
+        ch.lines.push(newLine);
+        this.editor.lineId = newLine.id;
+        this.editor.dirty = false;
+        this.setEditorPly(newLine.moves.length, false);
+        await this.syncManager.pushToCloud(this.chapters);
+        this.render();
+        this.showToast('Dodano nową linię i zapisano w repertuarze!', 'success');
+      }
+
+      async saveEditorLineChanges() {
+        const ch = this.getActiveEditorChapter();
+        const line = this.getActiveEditorLine();
+        if (!ch || !line) return;
+
+        const nameInput = document.getElementById('editor-line-name-input')?.value?.trim();
+        const commentInput = document.getElementById('editor-comment-textarea')?.value;
+
+        if (nameInput) {
+          line.name = nameInput;
+        }
+        if (typeof commentInput === 'string' && this.editor.plyIndex > 0 && line.moves[this.editor.plyIndex - 1]) {
+          line.moves[this.editor.plyIndex - 1].comment = commentInput.trim();
+        }
+
+        this.editor.dirty = false;
+        await this.syncManager.pushToCloud(this.chapters);
+        this.render();
+        this.showToast('Zapisano zmiany w linii (ruchy, komentarze, strzałki)!', 'success');
+      }
+
+      confirmDeleteEditorLine() {
+        const ch = this.getActiveEditorChapter();
+        const line = this.getActiveEditorLine();
+        if (!ch || !line) return;
+
+        this.showModal(
+          'Usunąć linię z repertuaru?',
+          `Czy na pewno chcesz usunąć linię <strong>${this.escapeHtml(line.name)}</strong>? Zmiana zostanie zapisana lokalnie oraz w Supabase.`,
+          [
+            { label: 'Anuluj', class: 'bg-slate-800 hover:bg-slate-700 text-slate-300', onClick: () => this.closeModal() },
+            {
+              label: 'Usuń linię',
+              class: 'bg-rose-600 hover:bg-rose-500 text-white font-semibold',
+              onClick: async () => {
+                ch.lines = ch.lines.filter(l => l.id !== line.id);
+                this.syncManager.saveLocalRepertoire(this.chapters);
+                await this.syncManager.deleteLineFromCloud(line.id);
+                this.editor.lineId = ch.lines[0]?.id || null;
+                this.editor.dirty = false;
+                this.setEditorPly(0, false);
+                this.closeModal();
+                this.render();
+                this.showToast('Usunięto linię.', 'info');
+              }
+            }
+          ]
+        );
+      }
+
+      renderEditorView() {
+        if (this.chapters.length === 0) {
+          return `
+            <div class="max-w-xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center my-6">
+              <h2 class="text-xl font-bold text-white">Brak rozdziałów do edycji</h2>
+              <p class="text-sm text-slate-400 mt-2 mb-5">Zaimportuj plik PGN z Lichess Studies lub załaduj przykładowy repertuar, aby edytować linie.</p>
+              <button onclick="app.setView('import')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
+                Przejdź do Importu PGN
+              </button>
+            </div>
+          `;
+        }
+
+        const ch = this.getActiveEditorChapter();
+        const line = this.getActiveEditorLine();
+        const currentMoveObj = (line && this.editor.plyIndex > 0) ? line.moves[this.editor.plyIndex - 1] : null;
+        const activeArrows = currentMoveObj && Array.isArray(currentMoveObj.arrows) ? currentMoveObj.arrows : [];
+        const sanSequenceText = line ? line.moves.map(m => m.san).join(' ') : '';
+
+        return `
+          <div class="space-y-5">
+            <!-- Wybór rozdziału i linii -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-xl font-bold text-white">Edycja Repertuaru</h2>
+                  <p class="text-xs text-slate-400">Edytuj ruchy, dopisuj komentarze, rysuj strzałki na planszy, dodawaj nowe linie lub usuwaj całe warianty.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${this.editor.dirty ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-400">Niezapisane zmiany</span>` : ''}
+                  <button onclick="app.saveEditorLineChanges()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow transition">
+                    Zapisz zmiany w linii
+                  </button>
+                  <button onclick="app.confirmDeleteEditorLine()" ${!line ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs sm:text-sm font-semibold transition disabled:opacity-40">
+                    Usuń całą linię
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-400 mb-1">Rozdział repertuaru</label>
+                  <select onchange="app.onEditorChapterChange(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+                    ${this.chapters.map(c => `<option value="${c.id}" ${c.id === ch?.id ? 'selected' : ''}>${this.escapeHtml(c.title)} (${c.color === 'white' ? 'Białe' : 'Czarne'})</option>`).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-400 mb-1">Wybierz linię (${ch?.lines.length || 0})</label>
+                  <select onchange="app.onEditorLineChange(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+                    ${(ch?.lines || []).map((l, idx) => `<option value="${l.id}" ${l.id === line?.id ? 'selected' : ''}>#${idx + 1} — ${this.escapeHtml(l.name)}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-400 mb-1">Nazwa linii</label>
+                  <input id="editor-line-name-input" type="text" value="${this.escapeHtml(line?.name || '')}" onchange="app.editor.dirty = true;" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Główny obszar edycji: Szachownica + Komentarze/Strzałki/Ruchy -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div class="lg:col-span-6 flex flex-col items-center space-y-3">
+                <div class="chess-board-wrapper">
+                  <div id="editor-board" class="chess-board-grid">
+                    ${this.renderBoardSquares(this.editor.chess, ch?.color || 'white', {
+                      selectedSquare: this.editor.selectedSquare,
+                      legalMoves: this.editor.legalMoves,
+                      hintSquares: this.editor.arrowStartSquare ? [this.editor.arrowStartSquare] : []
+                    })}
+                  </div>
+                  ${this.renderArrowsSvg(activeArrows, ch?.color || 'white', 'editor-arrows-svg')}
+                </div>
+
+                <!-- Nawigacja po półruchach wybranej linii -->
+                <div class="w-full max-w-[min(88vw,540px)] lg:max-w-[min(72vh,580px)] bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+                  <button onclick="app.setEditorPly(0)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">|&lt;</button>
+                  <button onclick="app.setEditorPly(app.editor.plyIndex - 1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">&lt; Cofnij półruch</button>
+                  <span class="text-xs font-mono text-emerald-400 font-bold">
+                    Krok: ${this.editor.plyIndex} / ${line?.moves.length || 0}
+                  </span>
+                  <button onclick="app.setEditorPly(app.editor.plyIndex + 1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Naprzód &gt;</button>
+                  <button onclick="app.setEditorPly(${line?.moves.length || 0})" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">&gt;|</button>
+                </div>
+              </div>
+
+              <div class="lg:col-span-6 space-y-4">
+                <!-- Sekcja 1: Komentarz dla aktualnego półruchu -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <label for="editor-comment-textarea" class="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                      Komentarz do ruchu ${currentMoveObj ? `(#${this.editor.plyIndex}: ${currentMoveObj.san})` : '(wybierz półruch > 0)'}
+                    </label>
+                    <button onclick="app.applyCommentDraftToMove()" class="px-3 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-semibold transition">
+                      Zastosuj komentarz
+                    </button>
+                  </div>
+                  <textarea id="editor-comment-textarea" rows="2" oninput="app.editor.draftComment = this.value; app.editor.dirty = true;" placeholder="Wpisz komentarz / plan / ideę dla tej pozycji..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:border-emerald-500 focus:outline-none">${this.escapeHtml(this.editor.draftComment)}</textarea>
+                </div>
+
+                <!-- Sekcja 2: Strzałki na planszy dla bieżącego półruchu -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-400">
+                      Strzałki na szachownicy (${activeArrows.length})
+                    </span>
+                    <div class="flex items-center gap-2">
+                      <button onclick="app.toggleArrowDrawMode()" class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${this.editor.arrowDrawMode ? 'bg-sky-600 text-white border-sky-400' : 'bg-slate-800 text-sky-300 border-slate-700 hover:bg-slate-700'}">
+                        ${this.editor.arrowDrawMode ? 'Rysowanie kliknięciami: WŁ.' : 'Rysuj kliknięciami na planszy'}
+                      </button>
+                      <button onclick="app.clearArrowsAtCurrentPly()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-400 transition">
+                        Wyczyść
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-4 gap-2">
+                    <input id="arrow-from-input" type="text" maxlength="2" placeholder="Od (np. e2)" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 font-mono text-xs text-white uppercase" />
+                    <input id="arrow-to-input" type="text" maxlength="2" placeholder="Do (np. e4)" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 font-mono text-xs text-white uppercase" />
+                    <select id="arrow-color-select" onchange="app.editor.arrowColor = this.value" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                      <option value="emerald" ${this.editor.arrowColor === 'emerald' ? 'selected' : ''}>Zielona</option>
+                      <option value="amber" ${this.editor.arrowColor === 'amber' ? 'selected' : ''}>Żółta</option>
+                      <option value="sky" ${this.editor.arrowColor === 'sky' ? 'selected' : ''}>Niebieska</option>
+                      <option value="rose" ${this.editor.arrowColor === 'rose' ? 'selected' : ''}>Czerwona</option>
+                    </select>
+                    <button onclick="app.addArrowByInputs()" class="rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+                      + Strzałka
+                    </button>
+                  </div>
+
+                  ${activeArrows.length > 0 ? `
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                      ${activeArrows.map((a, idx) => `
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-slate-200">
+                          <span class="w-2.5 h-2.5 rounded-full" style="background:${ARROW_PALETTE[a.color]?.stroke || '#10b981'}"></span>
+                          ${a.from.toUpperCase()}→${a.to.toUpperCase()}
+                          <button onclick="app.removeArrowAtIndex(${idx})" class="text-slate-400 hover:text-rose-400 ml-1">×</button>
+                        </span>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Sekcja 3: Edycja ruchów wybranej linii -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Edycja ruchów linii (SAN)</span>
+                    ${this.editor.plyIndex > 0 ? `
+                      <button onclick="app.truncateLineFromPly(${this.editor.plyIndex})" class="text-xs text-rose-400 hover:text-rose-300 font-medium">
+                        Utnij po kroku #${this.editor.plyIndex}
+                      </button>
+                    ` : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-400">
+                    Możesz też kliknąć figurę i pole na planszy po lewej, aby zmodyfikować ruch od wybranego kroku.
+                  </p>
+                  <div class="flex gap-2">
+                    <input id="editor-san-edit-input" type="text" value="${this.escapeHtml(sanSequenceText)}" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-mono text-xs text-white" />
+                    <button onclick="app.applySanSequenceToCurrentLine()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+                      Przelicz ruchy
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dodawanie nowej linii do bieżącego rozdziału -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-400">
+                Dodaj nową linię do rozdziału "${this.escapeHtml(ch?.title || '')}"
+              </h3>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input id="new-line-name" type="text" placeholder="Nazwa wariantu (opcjonalnie)" class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                <input id="new-line-moves" type="text" placeholder="Ruchy SAN, np. 1. e4 e5 2. Nf3 Nc6 3. Bb5" class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white" />
+              </div>
+              <button onclick="app.addNewLineToChapter()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition">
+                + Dodaj linię do rozdziału
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      attachEditorBoardEvents() {
+        const boardEl = document.getElementById('editor-board');
+        if (!boardEl) return;
+        boardEl.querySelectorAll('.square').forEach(sqEl => {
+          sqEl.addEventListener('click', () => {
+            const sq = sqEl.getAttribute('data-square');
+            if (sq) this.handleEditorSquareClick(sq);
+          });
+        });
+      }
+
+      /**
+       * ========================================================================
+       * WSPÓLNY RENDERER PÓL SZACHOWNICY
+       * ========================================================================
+       */
+      renderBoardSquares(chessInstance, orientation = 'white', state = {}) {
         const files = orientation === 'white'
           ? ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
           : ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
@@ -1731,9 +2527,14 @@
           ? ['8', '7', '6', '5', '4', '3', '2', '1']
           : ['1', '2', '3', '4', '5', '6', '7', '8'];
 
-        const board = this.session.chess.board();
-        let html = '';
+        const board = chessInstance.board();
+        const selectedSquare = state.selectedSquare || null;
+        const legalMoves = state.legalMoves || [];
+        const lastMove = state.lastMove || null;
+        const errorSquare = state.errorSquare || null;
+        const hintSquares = state.hintSquares || [];
 
+        let html = '';
         for (let rIdx = 0; rIdx < 8; rIdx++) {
           for (let fIdx = 0; fIdx < 8; fIdx++) {
             const rank = ranks[rIdx];
@@ -1745,14 +2546,14 @@
             const isLight = (origFileIdx + origRankIdx) % 2 === 0;
 
             const piece = board[origRankIdx][origFileIdx];
-            const isSelected = this.session.selectedSquare === sq;
-            const isLastMove = this.session.lastMove && (this.session.lastMove.from === sq || this.session.lastMove.to === sq);
-            const isError = this.session.errorSquare === sq;
-            const isHint = this.session.hintSquares.includes(sq);
-            const isLegalTarget = this.session.legalMoves.includes(sq);
+            const isSelected = selectedSquare === sq;
+            const isLastMove = lastMove && (lastMove.from === sq || lastMove.to === sq);
+            const isError = errorSquare === sq;
+            const isHint = hintSquares.includes(sq);
+            const isLegalTarget = legalMoves.includes(sq);
 
             let overlayStyle = '';
-            if (isError) overlayStyle = 'background-color: rgba(239, 68, 68, 0.7) !important;';
+            if (isError) overlayStyle = 'background-color: rgba(239, 68, 68, 0.72) !important;';
             else if (isSelected) overlayStyle = 'background-color: rgba(16, 185, 129, 0.55) !important;';
             else if (isLastMove) overlayStyle = 'background-color: rgba(245, 158, 11, 0.38);';
 
@@ -1769,18 +2570,6 @@
           }
         }
         return html;
-      }
-
-      attachBoardEvents() {
-        const boardEl = document.getElementById('chess-board');
-        if (!boardEl) return;
-
-        boardEl.querySelectorAll('.square').forEach(sqEl => {
-          sqEl.addEventListener('click', () => {
-            const sq = sqEl.getAttribute('data-square');
-            if (sq) this.handleSquareClick(sq);
-          });
-        });
       }
 
       renderPlayedNotation(moves, playedCount) {
@@ -1806,7 +2595,7 @@
 
       /**
        * ========================================================================
-       * WIDOK 3: IMPORTER PGN Z LICHESS STUDIES
+       * WIDOK 3: IMPORT PGN
        * ========================================================================
        */
       renderImportView() {
@@ -1815,12 +2604,11 @@
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
               <h2 class="text-xl font-bold text-white">Importuj repertuar PGN z Lichess Studies</h2>
               <p class="text-sm text-slate-400 mt-1">
-                W Lichess Study kliknij <strong class="text-slate-200">Udostępnij i eksportuj → Pobierz PGN</strong> (całe studium lub pojedynczy rozdział). Parser automatycznie rozbije wszystkie rozdziały oraz zagnieżdżone warianty w nawiasach <code class="text-emerald-400">( ... )</code> na osobne linie do nauki!
+                Wklej eksport PGN z Lichess Study. Parser rozbije rozdziały i zagnieżdżone warianty w nawiasach <code class="text-emerald-400">( ... )</code> na osobne linie wraz z komentarzami <code class="text-emerald-400">{ ... }</code>.
               </p>
 
-              <!-- Szybkie przykłady -->
               <div class="mt-4 pt-4 border-t border-slate-800 flex flex-wrap items-center gap-2">
-                <span class="text-xs text-slate-400 mr-1">Wstaw gotowy przykład:</span>
+                <span class="text-xs text-slate-400 mr-1">Wstaw przykład:</span>
                 <button onclick="app.fillSampleIntoTextarea('italian')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-emerald-400 border border-slate-700 transition">
                   Partia Włoska (Białe)
                 </button>
@@ -1833,26 +2621,25 @@
                 </label>
               </div>
 
-              <!-- Formularz -->
               <div class="mt-4 space-y-4">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-300 mb-1.5">Zawartość pliku PGN</label>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1.5">Zawartość PGN</label>
                   <textarea id="pgn-input" rows="9" placeholder='[Event "Moje Lichess Study"]&#10;1. e4 e5 2. Nf3 Nc6 (2... Nf6 3. Nxe5 d6) 3. Bc4 Bc5 *' class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl p-3.5 font-mono text-xs text-slate-200 leading-relaxed"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kolor, którym grasz w tym repertuarze</label>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kolor gracza</label>
                     <select id="pgn-color" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
-                      <option value="auto">Automatycznie z nagłówków PGN (domyślnie Białe)</option>
+                      <option value="auto">Automatycznie z nagłówków PGN</option>
                       <option value="white">Białe (White)</option>
                       <option value="black">Czarne (Black)</option>
                     </select>
                   </div>
 
                   <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Własna nazwa (opcjonalnie, dla 1 rozdziału)</label>
-                    <input id="pgn-custom-title" type="text" placeholder="Zostaw puste, aby użyć nazw z Lichess" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white" />
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Własna nazwa (opcjonalnie)</label>
+                    <input id="pgn-custom-title" type="text" placeholder="Zostaw puste dla nazw z Lichess" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white" />
                   </div>
                 </div>
 
@@ -1871,7 +2658,7 @@
         if (ta && SAMPLE_PGNS[key]) {
           ta.value = SAMPLE_PGNS[key];
           if (col) col.value = key === 'sicilian' ? 'black' : 'white';
-          this.showToast('Wklejono przykładowy PGN. Kliknij "Parsuj i dodaj".', 'info');
+          this.showToast('Wklejono przykładowy PGN.', 'info');
         }
       }
 
@@ -1910,7 +2697,7 @@
 
           const totalNewLines = parsedChapters.reduce((acc, c) => acc + c.lines.length, 0);
           this.chapters.push(...parsedChapters);
-
+          this.ensureEditorSelection();
           await this.syncManager.pushToCloud(this.chapters);
 
           this.showToast(`Zaimportowano ${parsedChapters.length} rozdz. (${totalNewLines} linii)!`, 'success');
@@ -1926,23 +2713,22 @@
         const color = key === 'sicilian' ? 'black' : 'white';
         const parsed = PgnRepertoireParser.parseMultiChapterPgn(pgn, color);
         this.chapters.push(...parsed);
+        this.ensureEditorSelection();
         await this.syncManager.pushToCloud(this.chapters);
         this.render();
-        this.showToast('Dodano przykładowy repertuar! Możesz rozpocząć trening.', 'success');
+        this.showToast('Dodano przykładowy repertuar!', 'success');
       }
 
       /**
        * ========================================================================
-       * WIDOK 4: USTAWIENIA SUPABASE SYNC + SKRYPT SQL
+       * WIDOK 4: SUPABASE SYNC + SQL + KOPIA ZAPASOWA JSON
        * ========================================================================
        */
       renderSettingsView() {
         const { url, anonKey } = this.syncManager.config;
         const user = this.syncManager.user;
 
-        const sqlScript = `-- Skopiuj i uruchom w Supabase -> SQL Editor:
-
-create table if not exists public.repertoires (
+        const sqlScript = `create table if not exists public.repertoires (
   id text primary key,
   user_id uuid references auth.users not null,
   title text not null,
@@ -1976,13 +2762,11 @@ create policy "Users manage own lines" on public.lines
 
         return `
           <div class="max-w-3xl mx-auto space-y-6">
-            
-            <!-- Krok 1: Klucze projektu Supabase -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
               <div class="flex items-center justify-between">
                 <div>
                   <h2 class="text-xl font-bold text-white">Synchronizacja Chmurowa (Supabase)</h2>
-                  <p class="text-sm text-slate-400 mt-0.5">Połącz 2 komputery i telefon za darmo za pomocą własnego projektu Supabase.</p>
+                  <p class="text-sm text-slate-400 mt-0.5">Klucze są odczytywane z pamięci przeglądarki i zostają zachowane między aktualizacjami index.html.</p>
                 </div>
                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${user ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'}">
                   ${user ? 'Połączono' : 'Niezalogowano'}
@@ -1991,19 +2775,18 @@ create policy "Users manage own lines" on public.lines
 
               <div class="grid grid-cols-1 gap-3.5 pt-2">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-300 mb-1">SUPABASE_URL (Project URL)</label>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Project URL</label>
                   <input id="sb-url" type="text" value="${this.escapeHtml(url)}" placeholder="https://twoj-projekt.supabase.co" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 font-mono text-xs text-white" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-300 mb-1">SUPABASE_ANON_KEY (Public anon key)</label>
-                  <input id="sb-key" type="password" value="${this.escapeHtml(anonKey)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 font-mono text-xs text-white" />
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Publishable / Anon Key</label>
+                  <input id="sb-key" type="password" value="${this.escapeHtml(anonKey)}" placeholder="sb_publishable_... lub eyJ..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 font-mono text-xs text-white" />
                 </div>
                 <button onclick="app.saveSupabaseConfig()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 font-semibold text-sm border border-slate-700 transition self-start">
                   Zapisz klucze połączenia
                 </button>
               </div>
 
-              <!-- Logowanie / Rejestracja konta w Supabase -->
               ${this.syncManager.supabase ? `
                 <div class="pt-4 border-t border-slate-800">
                   ${user ? `
@@ -2040,12 +2823,11 @@ create policy "Users manage own lines" on public.lines
               ` : ''}
             </div>
 
-            <!-- Krok 2: Gotowy skrypt SQL do wklejenia w Supabase -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <h3 class="text-base font-bold text-white">Instrukcja SQL (jednorazowa konfiguracja bazy)</h3>
-                  <p class="text-xs text-slate-400">Wklej ten kod w panelu Supabase → <strong>SQL Editor</strong> i kliknij <strong>Run</strong>.</p>
+                  <h3 class="text-base font-bold text-white">Skrypt SQL dla Supabase</h3>
+                  <p class="text-xs text-slate-400">Uruchom w panelu Supabase → <strong>SQL Editor</strong>.</p>
                 </div>
                 <button onclick="app.copySqlScript()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-semibold border border-slate-700 transition flex-shrink-0">
                   Kopiuj SQL
@@ -2054,11 +2836,10 @@ create policy "Users manage own lines" on public.lines
               <pre id="sql-code-block" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 font-mono text-xs text-slate-300 overflow-x-auto leading-relaxed">${this.escapeHtml(sqlScript)}</pre>
             </div>
 
-            <!-- Krok 3: Kopia zapasowa JSON -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 class="text-sm font-bold text-white">Lokalna kopia zapasowa (JSON)</h4>
-                <p class="text-xs text-slate-400">Eksportuj lub przywróć cały repertuar wraz z historią powtórek.</p>
+                <p class="text-xs text-slate-400">Eksportuj lub przywróć cały repertuar wraz z komentarzami, strzałkami i powtórkami.</p>
               </div>
               <div class="flex gap-2">
                 <button onclick="app.exportBackupJson()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">
@@ -2096,14 +2877,15 @@ create policy "Users manage own lines" on public.lines
           if (mode === 'signup') {
             const { error } = await this.syncManager.supabase.auth.signUp({ email, password });
             if (error) throw error;
-            this.showToast('Konto utworzone! Jeśli w Supabase wyłączyłeś potwierdzanie e-maila, możesz się od razu zalogować.', 'success');
+            this.showToast('Konto utworzone! Możesz się zalogować.', 'success');
           } else {
             const { error } = await this.syncManager.supabase.auth.signInWithPassword({ email, password });
             if (error) throw error;
-            this.showToast('Zalogowano pomyślnie! Pobieram repertuar z chmury...', 'success');
+            this.showToast('Zalogowano! Pobieram repertuar z chmury...', 'success');
             const cloudChapters = await this.syncManager.pullFromCloud();
             if (cloudChapters && cloudChapters.length > 0) {
               this.chapters = cloudChapters;
+              this.ensureEditorSelection();
             } else if (this.chapters.length > 0) {
               await this.syncManager.pushToCloud(this.chapters);
             }
@@ -2123,9 +2905,17 @@ create policy "Users manage own lines" on public.lines
 
       copySqlScript() {
         const text = document.getElementById('sql-code-block')?.textContent || '';
-        navigator.clipboard.writeText(text).then(() => {
+        const tmp = document.createElement('textarea');
+        tmp.value = text;
+        document.body.appendChild(tmp);
+        tmp.select();
+        try {
+          document.execCommand('copy');
           this.showToast('Skopiowano skrypt SQL do schowka!', 'success');
-        });
+        } catch {
+          this.showToast('Nie udało się skopiować automatycznie.', 'info');
+        }
+        tmp.remove();
       }
 
       exportBackupJson() {
@@ -2146,7 +2936,8 @@ create policy "Users manage own lines" on public.lines
           try {
             const parsed = JSON.parse(e.target.result);
             if (!Array.isArray(parsed)) throw new Error('Nieprawidłowy format pliku');
-            this.chapters = parsed;
+            this.chapters = this.syncManager.normalizeChapters(parsed);
+            this.ensureEditorSelection();
             await this.syncManager.pushToCloud(this.chapters);
             this.render();
             this.showToast('Przywrócono kopię zapasową!', 'success');
@@ -2159,7 +2950,7 @@ create policy "Users manage own lines" on public.lines
 
       /**
        * ========================================================================
-       * POMOCNICZE ELEMENTY UI (TOASTY, MODALE, ESCAPING)
+       * UI: MODALE, TOASTY I ESCAPING
        * ========================================================================
        */
       confirmDeleteChapter(chapterId) {
@@ -2168,7 +2959,7 @@ create policy "Users manage own lines" on public.lines
 
         this.showModal(
           'Usunąć rozdział?',
-          `Czy na pewno chcesz usunąć rozdział <strong>${this.escapeHtml(ch.title)}</strong> (${ch.lines.length} linii) oraz cały jego postęp powtórek?`,
+          `Czy na pewno chcesz usunąć rozdział <strong>${this.escapeHtml(ch.title)}</strong> (${ch.lines.length} linii)?`,
           [
             { label: 'Anuluj', class: 'bg-slate-800 hover:bg-slate-700 text-slate-300', onClick: () => this.closeModal() },
             {
@@ -2178,6 +2969,7 @@ create policy "Users manage own lines" on public.lines
                 this.chapters = this.chapters.filter(c => c.id !== chapterId);
                 this.syncManager.saveLocalRepertoire(this.chapters);
                 await this.syncManager.deleteChapterFromCloud(chapterId);
+                this.ensureEditorSelection();
                 this.closeModal();
                 this.render();
                 this.showToast('Usunięto rozdział.', 'info');
@@ -2250,7 +3042,6 @@ create policy "Users manage own lines" on public.lines
       }
     }
 
-    // Start aplikacji po załadowaniu DOM
     window.app = new RepertoireTrainerApp();
   </script>
 </body>
